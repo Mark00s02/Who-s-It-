@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Who's It?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rye&family=Alegreya+Sans:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="marquee">
+  <div class="sign">
+    <div class="bulbs top" aria-hidden="true"></div>
+    <h1>Who's It?</h1>
+    <div class="bulbs bottom" aria-hidden="true"></div>
+  </div>
+  <p class="tagline">Put the names in. Let the house decide.</p>
+  <button id="soundBtn" class="btn ghost small" aria-pressed="true">Sound on</button>
+</header>
+
+<main class="table">
+  <aside class="ledger" aria-label="Names">
+    <h2>The list</h2>
+    <div class="list-row">
+      <label for="listSelect" class="sr">Saved list</label>
+      <select id="listSelect"></select>
+    </div>
+    <div class="list-tools">
+      <button id="newList" class="link">New list</button>
+      <button id="renameList" class="link">Rename</button>
+      <button id="delList" class="link">Delete</button>
+    </div>
+    <div class="pool" role="group" aria-label="Games pick from">
+      <button data-pool="names">Names</button>
+      <button data-pool="outcomes">Outcomes</button>
+      <button data-pool="groups">Groups</button>
+    </div>
+    <div id="namesBox">
+      <label for="entries" class="sr">Names, one per line</label>
+      <textarea id="entries" data-field="names" rows="9" spellcheck="false" placeholder="Ana&#10;Ben&#10;Sam"></textarea>
+    </div>
+    <div id="grpBox" class="grpbox" hidden>
+      <label for="grpN">Number of groups</label>
+      <input id="grpN" data-field="groups" type="number" min="2" max="12" inputmode="numeric">
+    </div>
+    <div class="grpbox" id="mingleBox" hidden>
+      <label for="mingleN">Mingle time (seconds)</label>
+      <input id="mingleN" data-field="mingle" type="number" min="0" max="120" step="5" inputmode="numeric">
+    </div>
+    <div id="outBox" class="outbox" hidden>
+      <div class="out good">
+        <div class="out-head">
+          <label for="goodTa">Good outcomes</label>
+          <label class="copies">copies <input id="goodN" data-field="goodN" type="number" min="1" max="20" inputmode="numeric"></label>
+        </div>
+        <textarea id="goodTa" data-field="good" rows="4" spellcheck="false" placeholder="Safe"></textarea>
+      </div>
+      <div class="out bad">
+        <div class="out-head">
+          <label for="badTa">Bad outcomes</label>
+          <label class="copies">copies <input id="badN" data-field="badN" type="number" min="1" max="20" inputmode="numeric"></label>
+        </div>
+        <textarea id="badTa" data-field="bad" rows="4" spellcheck="false" placeholder="Error Tracker"></textarea>
+      </div>
+    </div>
+    <p id="count" class="count"></p>
+  </aside>
+
+  <section class="stage-wrap">
+    <nav class="tickets" role="tablist" aria-label="Game">
+      <button class="ticket" role="tab" data-mode="wheel" style="--tilt:-1.5deg">Wheel</button>
+      <button class="ticket" role="tab" data-mode="cards" style="--tilt:1deg">Pick a card</button>
+      <button class="ticket" role="tab" data-mode="ducks" style="--tilt:.5deg">Duck shoot</button>
+      <button class="ticket" role="tab" data-mode="plinko" style="--tilt:-1deg">Plinko</button>
+      <button class="ticket" role="tab" data-mode="race" style="--tilt:1.2deg">Foot race</button>
+      <button class="ticket" role="tab" data-mode="slots" style="--tilt:-1.4deg">Slot machine</button>
+      <button class="ticket" role="tab" data-mode="claw" style="--tilt:.8deg">Claw machine</button>
+      <button class="ticket" role="tab" data-mode="potato" style="--tilt:-.6deg">Hot potato</button>
+      <button class="ticket" role="tab" data-mode="roulette" style="--tilt:-.5deg">Roulette</button>
+      <button class="ticket" role="tab" data-mode="knife" style="--tilt:1.5deg">Knife board</button>
+      <button class="ticket" role="tab" data-mode="challenge" style="--tilt:-1deg">Beat the clock</button>
+    </nav>
+    <div id="stage" role="tabpanel"></div>
+  </section>
+</main>
+
+<div id="result" class="result" hidden role="dialog" aria-modal="true" aria-labelledby="resName">
+  <div class="result-card">
+    <p id="resLine" class="res-line"></p>
+    <h2 id="resName"></h2>
+    <div class="result-actions">
+      <button id="resAgain" class="btn">Go again</button>
+      <button id="resRemove" class="btn ghost"></button>
+    </div>
+  </div>
+</div>
+
+<script src="js/util.js"></script>
+<script src="js/girl-mask.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/wheel.js"></script>
+<script src="js/cards.js"></script>
+<script src="js/ducks.js"></script>
+<script src="js/plinko.js"></script>
+<script src="js/race.js"></script>
+<script src="js/slots.js"></script>
+<script src="js/claw.js"></script>
+<script src="js/potato.js"></script>
+<script src="js/roulette.js"></script>
+<script src="js/knife.js"></script>
+<script src="js/challenge.js"></script>
+<script src="js/groups.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
