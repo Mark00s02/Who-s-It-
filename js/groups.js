@@ -203,10 +203,13 @@ Modes.groups = {
       return Promise.all([moveTo(a, spot(a.gi, a.gj, groups[a.gi].length), dur), moveTo(b, spot(b.gi, b.gj, groups[b.gi].length), dur)]);
     }
     // Pick a pair from different groups, skipping whoever was just on air when there's anyone else.
+    // People busy in a background bit are never pulled into a story mid-trip.
     let recent = [];
+    const busyNow = new Set(), idleFigs = () => figs.filter(f => !busyNow.has(f));
     function pair() {
-      const fresh = figs.filter(f => !recent.includes(f)), pool = fresh.length >= 2 ? fresh : figs;
-      const a = pick(pool), others = pool.filter(f => f.gi !== a.gi), any = figs.filter(f => f.gi !== a.gi);
+      const all = idleFigs(), fresh = all.filter(f => !recent.includes(f)), pool = fresh.length >= 2 ? fresh : all;
+      if (!pool.length) return null;
+      const a = pick(pool), others = pool.filter(f => f.gi !== a.gi), any = all.filter(f => f.gi !== a.gi);
       const b = pick(others.length ? others : any);
       if (!b) return null;
       recent = recent.concat(a, b).slice(-4);
@@ -249,9 +252,11 @@ Modes.groups = {
       });
       field.classList.add('focus');
       figs.forEach(f => f.el.classList.toggle('star', people.includes(f)));
+      people.forEach(f => busyNow.add(f)); onAirNow = people;
     }
     function setBadge(text, cls) { if (badge) { badge.textContent = text; badge.className = 'cast-badge ' + (cls || ''); } }
-    function offAir() { field.classList.remove('focus'); figs.forEach(f => f.el.classList.remove('star')); }
+    let onAirNow = [];
+    function offAir() { field.classList.remove('focus'); figs.forEach(f => f.el.classList.remove('star')); onAirNow.forEach(f => busyNow.delete(f)); onAirNow = []; }
 
     const T_ = { fight: 7000, swap: 4200, idle: 2900 }; // rough length of each story, so none runs past the clock
     async function swapEvent() {
@@ -314,7 +319,8 @@ Modes.groups = {
       }
     }
     async function idleEvent() {
-      const pool = figs.filter(x => !recent.includes(x)), f = pick(pool.length ? pool : figs), stay = Math.random() < 0.6;
+      const all = idleFigs(), pool = all.filter(x => !recent.includes(x)), f = pick(pool.length ? pool : all), stay = Math.random() < 0.6;
+      if (!f) return;
       recent = recent.concat(f).slice(-4);
       onAir('spot', 'Spotlight', [f]);
       src(f, 'think'); cpose(f, 'think'); f.el.classList.add('hop');
@@ -327,6 +333,95 @@ Modes.groups = {
       news(stay ? `${f.name} is happy in ${G(f)}.` : `${f.name} is thinking about switching groups.`, 'idle');
       await later(1200);
       src(f, 'idle');
+    }
+
+    // ---------- background action: the rest of the crowd doesn't stand still ----------
+    // Cosmetic only: nobody changes group here, so the broadcast stays the place where decisions happen.
+    const home = f => spot(f.gi, f.gj, groups[f.gi].length);
+    // Stay on the field and out from behind the clock in the middle of the strip.
+    const clampX = (x, gap = ch * 0.95) => {
+      if (Math.abs(x - W / 2) < gap) x = W / 2 + (x < W / 2 ? -gap : gap);
+      return Math.max(ch * 0.45, Math.min(W - ch * 0.45, x));
+    };
+    const openY = () => zones.reduce((m, z) => Math.max(m, z.y + z.h), 0) + ch * (0.55 + Math.random() * 0.25); // the strip between the circles and the start line
+    function dust(x, y, big) {
+      const d = document.createElement('div');
+      d.className = 'dust' + (big ? ' big' : '');
+      d.style.left = x + 'px'; d.style.top = y + 'px'; d.style.setProperty('--s', ch * (big ? 0.9 : 0.45) + 'px');
+      d.innerHTML = '<i></i><i></i><i></i>';
+      field.append(d);
+      timers.push(setTimeout(() => d.remove(), 900));
+    }
+    async function dither(f) {
+      const h = home(f);
+      await moveTo(f, { x: clampX(h.x + (Math.random() - 0.5) * ch * 2.4), y: openY() }, 900 + Math.random() * 400);
+      src(f, 'think'); say(f, pick(['Hmm...', 'Wait, which one?', 'Ugh, I can\u2019t decide.', 'Maybe that one?']), 1100);
+      await later(1100);
+      if (Math.random() < 0.6) { f.body.classList.toggle('flip'); src(f, 'interact'); await later(600); f.body.classList.remove('flip'); }
+      say(f, pick(['Nah.', 'Never mind!', 'Back I go.', 'Too risky.']), 800);
+      await later(300);
+      await moveTo(f, home(f), 900);
+    }
+    async function trip(f) {
+      const h = home(f), dir = Math.random() < 0.5 ? -1 : 1;
+      await moveTo(f, { x: clampX(h.x + dir * ch * (0.9 + Math.random())), y: openY() }, 700);
+      f.body.classList.toggle('flip', dir < 0);
+      f.el.classList.add('trip'); f.el.classList.toggle('left', dir < 0);
+      Sound.thunk(); dust(f.x + dir * ch * 0.4, f.y);
+      say(f, pick(['Oof!', 'Whoa-!', 'Ack!']), 900);
+      await later(1200);
+      f.el.classList.remove('trip', 'left');
+      say(f, pick(['I\u2019m okay!', 'Nobody saw that.', 'Ow...', 'Who put that there?']), 1000);
+      await later(600);
+      await moveTo(f, home(f), 1000);
+    }
+    async function scuffle(a, b) {
+      const mx = clampX((home(a).x + home(b).x) / 2, ch * 1.5), my = openY();
+      say(a, pick(['Hey, you!', 'Come here!', 'Say that again!']), 900); src(a, 'talk');
+      await later(500);
+      await Promise.all([moveTo(a, { x: mx - ch * 0.3, y: my }, 1000), moveTo(b, { x: mx + ch * 0.3, y: my }, 1000)]);
+      // Cartoon fight cloud: both vanish into the smoke, words and stars fly out.
+      const cloud = document.createElement('div');
+      cloud.className = 'brawl';
+      cloud.style.left = mx + 'px'; cloud.style.top = my - ch * 0.45 + 'px'; cloud.style.setProperty('--s', ch + 'px'); cloud.style.zIndex = Math.round(my) + 1;
+      cloud.innerHTML = '<i></i>'.repeat(7);
+      field.append(cloud);
+      a.el.style.visibility = b.el.style.visibility = 'hidden';
+      for (let i = 0; i < 6 && alive; i++) {
+        await later(330);
+        const w = document.createElement('b');
+        w.className = Math.random() < 0.35 ? 'star' : 'word';
+        w.textContent = w.className === 'star' ? '\u2605' : pick(['POW!', 'BAM!', 'BIFF!', 'WHAP!', 'OOF!', 'ZOK!']);
+        w.style.left = 50 + (Math.random() - 0.5) * 120 + '%'; w.style.top = 30 + (Math.random() - 0.5) * 90 + '%';
+        w.style.setProperty('--r', (Math.random() - 0.5) * 40 + 'deg');
+        cloud.append(w);
+        Sound.thunk();
+      }
+      cloud.classList.add('poof');
+      dust(mx, my, true);
+      await later(320);
+      cloud.remove();
+      a.el.style.visibility = b.el.style.visibility = '';
+      src(a, 'think'); src(b, 'behindBack');
+      say(a, pick(['Ow...', 'You started it!', '@#%&!']), 1000); say(b, pick(['Hmph!', 'And stay out!', 'My hair...']), 1000);
+      news(`Meanwhile, ${a.name} and ${b.name} got into a scuffle in the background.`, 'idle');
+      await later(900);
+      await Promise.all([moveTo(a, home(a), 1000), moveTo(b, home(b), 1000)]);
+    }
+    // Keeps a few background bits going at once (more in a bigger crowd) until `until`.
+    async function crowd(until) {
+      let running = 0;
+      const max = Math.max(1, Math.floor(figs.length / 6));
+      while (alive && performance.now() < until) {
+        await later(600 + Math.random() * 900);
+        const free = idleFigs();
+        if (running >= max || free.length < 3 || performance.now() >= until) continue;
+        const r = Math.random(), a = pick(free), b = pick(free.filter(f => f !== a));
+        const [who, fn] = r < 0.3 ? [[a, b], () => scuffle(a, b)] : r < 0.6 ? [[a], () => trip(a)] : [[a], () => dither(a)];
+        who.forEach(f => { busyNow.add(f); f.el.classList.add('amb'); });
+        running++;
+        job(fn().finally(() => { who.forEach(f => { busyNow.delete(f); f.el.classList.remove('amb'); }); running--; }));
+      }
     }
 
     async function mingle(T) {
@@ -348,6 +443,7 @@ Modes.groups = {
       feed.innerHTML = ''; feedBox.hidden = false; castEl.hidden = true;
       news(`The clock is running. Everyone has ${T} seconds to swap or stay put.`, 'idle');
       const quietBy = end - 2600; // leave room for the last-second dash
+      crowd(end - 5500); // background chaos alongside the stories; stops early so the last bit ends before the whistle
       // One story at a time, picked to fit in the time that's left.
       await later(500);
       while (alive) {
@@ -389,7 +485,8 @@ Modes.groups = {
       call.textContent = 'Freeze! No more swapping.';
       news('Time\u2019s up. The groups are locked in.', 'late');
       Sound.clang();
-      figs.forEach(f => { f.el.querySelector('.gp-say').hidden = true; f.el.classList.remove('saying', 'argue', 'hop'); src(f, 'idle'); });
+      field.querySelectorAll('.brawl, .dust').forEach(d => d.remove());
+      figs.forEach(f => { f.el.querySelector('.gp-say').hidden = true; f.el.classList.remove('saying', 'argue', 'hop', 'trip', 'amb'); f.el.style.visibility = ''; src(f, 'idle'); });
       await later(1500);
       clock.hidden = true; castEl.hidden = true;
     }

@@ -819,5 +819,31 @@ body.flash .bulb { animation: lit .18s 6; }
 .grp-feed > ol { max-height: 110px; font-size: 15px; }
 /* The field dims everyone who isn't in the current story. */
 .gp { transition: opacity .3s, filter .3s; }
-.grp-field.focus .gp:not(.star) { opacity: .35; filter: grayscale(.6); }
+.grp-field.focus .gp:not(.star) { opacity: .5; filter: grayscale(.5); }
+.grp-field.focus .gp.amb { opacity: .85; filter: grayscale(.15); } /* background bits stay watchable */
 @media (prefers-reduced-motion: reduce) { .cast-fig, .cast-fig.hit .cast-body, .cast-badge, .cast-live { animation: none !important; } }
+
+/* Background bits: tripping, dust and the cartoon fight cloud */
+.gp-body { transform-origin: 50% 96%; }
+.gp.trip .gp-body { animation: trip 1.2s cubic-bezier(.3, 1.4, .5, 1) forwards; }
+.gp.trip.left .gp-body { animation-name: trip-left; }
+@keyframes trip { 25%, 80% { rotate: 82deg; } 100% { rotate: 0deg; } }
+@keyframes trip-left { 25%, 80% { rotate: -82deg; } 100% { rotate: 0deg; } }
+.dust { position: absolute; z-index: 3500; width: var(--s); height: calc(var(--s) * .5); transform: translate(-50%, -80%); pointer-events: none; }
+.dust i { position: absolute; bottom: 0; width: 45%; aspect-ratio: 1; border-radius: 50%; background: #d8cfbb; opacity: .9; animation: dust .8s ease-out forwards; }
+.dust i:nth-child(1) { left: 0; } .dust i:nth-child(2) { left: 28%; width: 55%; animation-delay: .05s; } .dust i:nth-child(3) { right: 0; animation-delay: .1s; }
+@keyframes dust { from { transform: scale(.3); } to { transform: scale(1.3) translateY(-30%); opacity: 0; } }
+.brawl { position: absolute; width: calc(var(--s) * 1.7); height: calc(var(--s) * 1.15); transform: translate(-50%, -50%); pointer-events: none; }
+.brawl i { position: absolute; width: 46%; aspect-ratio: 1; border-radius: 50%; background: #f4efe4; border: 3px solid var(--ink); animation: churn .3s ease-in-out infinite alternate; }
+.brawl i:nth-child(1) { left: 0; top: 30%; } .brawl i:nth-child(2) { left: 22%; top: 0; animation-delay: -.1s; }
+.brawl i:nth-child(3) { left: 50%; top: 4%; animation-delay: -.2s; } .brawl i:nth-child(4) { right: 0; top: 32%; animation-delay: -.05s; }
+.brawl i:nth-child(5) { left: 12%; bottom: 0; animation-delay: -.15s; } .brawl i:nth-child(6) { right: 12%; bottom: 0; animation-delay: -.25s; }
+.brawl i:nth-child(7) { left: 30%; top: 26%; width: 42%; border: 0; animation-delay: -.12s; } /* covers the inner outlines */
+@keyframes churn { from { transform: translate(-4%, 3%) scale(.94); } to { transform: translate(4%, -3%) scale(1.06); } }
+.brawl b { position: absolute; z-index: 2; transform: translate(-50%, -50%) rotate(var(--r)); animation: pow .5s ease-out forwards; }
+.brawl b.word { font: 400 calc(var(--s) * .2)/1 var(--display); color: #d0312d; -webkit-text-stroke: 1px var(--ink); text-shadow: 2px 2px 0 var(--ink); }
+.brawl b.star { font-size: calc(var(--s) * .22); color: #ffd23f; text-shadow: 0 0 2px var(--ink), 1px 1px 0 var(--ink); }
+@keyframes pow { from { transform: translate(-50%, -50%) rotate(var(--r)) scale(.2); } 30% { transform: translate(-50%, -50%) rotate(var(--r)) scale(1.25); } to { transform: translate(-50%, -50%) rotate(var(--r)) scale(1); opacity: 0; } }
+.brawl.poof i { animation: poof .32s ease-out forwards; }
+@keyframes poof { to { transform: scale(1.5); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .brawl i, .brawl b, .dust i, .gp.trip .gp-body { animation-duration: .01s !important; } }
