@@ -7,7 +7,7 @@ const App = (() => {
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fresh = names => ({ names, good: 'Safe', bad: 'Not safe', goodN: 1, badN: 1 });
-  let state = load(), active = null, lastName = null, remountT = 0;
+  let state = load(), active = null, lastName = null, remountT = 0, lastRandom = null;
 
   function load() {
     let s = null;
@@ -98,14 +98,26 @@ const App = (() => {
     if (active && active.unmount) active.unmount();
     active = null;
     busy(false);
-    const stage = $('#stage'), m = Modes[modeId()] || Modes.wheel, why = blocker(m);
+    const stage = $('#stage');
+    let m = Modes[modeId()] || Modes.wheel, host = stage;
     stage.innerHTML = '';
+    if (modeId() === 'random') {
+      // Random: any game the current list can play, never the same one twice in a row
+      const ok = [...document.querySelectorAll('.ticket')].map(t => t.dataset.mode).filter(id => Modes[id] && !blocker(Modes[id]));
+      const pool = ok.length > 1 ? ok.filter(id => id !== lastRandom) : ok;
+      if (pool.length) {
+        lastRandom = pool[(Math.random() * pool.length) | 0]; m = Modes[lastRandom];
+        stage.innerHTML = `<p class="rnd-pick">Random pick: <strong>${esc(m.label)}</strong></p><div></div>`;
+        host = stage.lastChild;
+      }
+    }
+    const why = blocker(m);
     if (why) {
       stage.innerHTML = `<div class="empty"><p>${esc(why)}<br>Type them in the box on the left, one per line.</p></div>`;
       return;
     }
     active = m;
-    m.mount(stage, api);
+    m.mount(host, api);
   }
 
   function busy(b) { document.body.classList.toggle('chase', !!b); }
@@ -143,13 +155,13 @@ const App = (() => {
   document.querySelector('.ledger').addEventListener('input', e => {
     const f = e.target.dataset.field;
     if (!f) return;
-    const before = JSON.stringify([items(), good(), bad()]);
+    const before = JSON.stringify([names(), items(), good(), bad()]);
     list()[f] = /N$/.test(f) ? copies(e.target.value) : e.target.value;
     if (f === 'mingle') { save(); return; } // read when the next round starts, no rebuild needed
     if (f === 'event') renderList(); // shows or hides the number of groups
     if (f === 'groups' || f === 'event') { save(); renderCount(); clearTimeout(remountT); remountT = setTimeout(() => { if (!document.body.classList.contains('chase')) mount(); }, 700); return; }
     save(); renderCount();
-    if (JSON.stringify([items(), good(), bad()]) === before) return;
+    if (JSON.stringify([names(), items(), good(), bad()]) === before) return;
     // Rebuild the game once typing pauses, but never yank a spin out from under someone.
     clearTimeout(remountT);
     remountT = setTimeout(() => { if (!document.body.classList.contains('chase')) mount(); }, 700);
@@ -192,7 +204,7 @@ const App = (() => {
 
   document.querySelector('.tickets').addEventListener('click', e => {
     const t = e.target.closest('.ticket');
-    if (!t || t.dataset.mode === state.mode) return;
+    if (!t || (t.dataset.mode === state.mode && state.mode !== 'random')) return; // clicking Random again rolls a new game
     state.mode = t.dataset.mode; save(); renderTabs(); mount();
   });
 

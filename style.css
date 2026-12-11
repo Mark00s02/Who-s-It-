@@ -936,3 +936,5 @@ body.flash .bulb { animation: lit .18s 6; }
 @keyframes bd-tag { from { transform: translate(-50%, -50%) scale(.3); } }
 @media (prefers-reduced-motion: reduce) { .bln { animation: none; } }
 .bd-tag.small { font-size: 18px; padding: 3px 9px; }
+.rnd-pick { margin: 0 0 10px; text-align: center; font-style: italic; color: var(--stock-dim); }
+.rnd-pick strong { font: 400 22px var(--display); font-style: normal; color: var(--brass-lite); }

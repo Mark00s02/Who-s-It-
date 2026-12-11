@@ -1,4 +1,5 @@
-// Plinko. Pick where to drop the puck along the top; it bounces down the pegs into a labelled slot.
+// Plinko. Pick where to drop the puck along the top; it bounces down the pegs into a slot.
+// Slots stay face-down (?) until the puck lands, so nobody can aim for one.
 // Note: like a real board, middle slots catch more pucks than the edges, and where you drop matters.
 Modes.plinko = {
   label: 'Plinko', min: 2,
@@ -9,7 +10,7 @@ Modes.plinko = {
     el.innerHTML = `
       <div class="plk">
         <canvas aria-label="Plinko board. Click along the top to drop the puck."></canvas>
-        <p class="hint" aria-live="polite">Click anywhere along the top to drop the puck.</p>
+        <p class="hint" aria-live="polite">The slots are hidden until the puck lands. Click anywhere along the top to drop it.</p>
       </div>`;
     const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), hint = el.querySelector('.hint');
     let W = 0, H = 0, pegs = [], pr = 0, br = 0, slotTop = 0, slotW = 0, DROP = 46;
@@ -23,11 +24,12 @@ Modes.plinko = {
       cv.width = Math.round(W * d); cv.height = Math.round(H * d);
       cv.style.width = W + 'px'; cv.style.height = H + 'px';
       ctx.setTransform(d, 0, 0, d, 0, 0);
-      const cols = 9, dx = W / cols, rows = 10, top = DROP + 34;
+      // one peg gap per slot (9 to 30), so more options means a denser board, not wider gaps
+      const cols = Math.max(9, Math.min(30, n)), dx = W / cols, rows = Math.max(10, Math.min(18, Math.round(cols * 0.8))), top = DROP + 34;
       slotW = W / n;
       slotTop = H - Math.max(90, Math.min(130, H * 0.2));
       const dy = (slotTop - 26 - top) / (rows - 1);
-      pr = dx * 0.07; br = Math.min(dx * 0.2, slotW * 0.38);
+      pr = Math.max(3, dx * 0.12); br = Math.min(dx * 0.22, slotW * 0.38);
       pegs = [];
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c <= cols; c++) {
@@ -47,9 +49,9 @@ Modes.plinko = {
       ctx.beginPath(); ctx.moveTo(10, DROP + 14); ctx.lineTo(W - 10, DROP + 14); ctx.stroke(); ctx.setLineDash([]);
       // slots
       for (let i = 0; i < n; i++) {
-        const x = i * slotW, isBad = bad.has(slots[i]);
+        const x = i * slotW, isBad = bad.has(slots[i]), shown = landed >= 0;
         ctx.fillStyle = i === landed ? (isBad ? '#b33a45' : '#e8c674')
-          : outcomes ? (isBad ? 'rgba(138,37,48,.75)' : 'rgba(47,111,124,.75)')
+          : outcomes && shown ? (isBad ? 'rgba(138,37,48,.75)' : 'rgba(47,111,124,.75)')
           : (i % 2 ? 'rgba(236,226,203,.14)' : 'rgba(236,226,203,.06)');
         ctx.fillRect(x, slotTop, slotW, H - slotTop);
         ctx.save();
@@ -58,16 +60,17 @@ Modes.plinko = {
         ctx.font = `${px}px Rye, Georgia, serif`;
         ctx.textBaseline = 'middle';
         const room = H - slotTop - 14;
-        let label = slots[i];
-        if (slotW < 70) {
+        const full = shown ? slots[i] : '?';
+        let label = full;
+        if (slotW < 70 && shown) {
           // narrow slots: write the label upwards
           ctx.translate(x + slotW / 2, H - 8); ctx.rotate(-Math.PI / 2); ctx.textAlign = 'left';
           while (ctx.measureText(label).width > room && label.length > 1) label = label.slice(0, -1);
-          ctx.fillText(label === slots[i] ? label : label.slice(0, -1) + '…', 0, 1);
+          ctx.fillText(label === full ? label : label.slice(0, -1) + '…', 0, 1);
         } else {
           ctx.textAlign = 'center';
           while (ctx.measureText(label).width > slotW - 8 && label.length > 1) label = label.slice(0, -1);
-          ctx.fillText(label === slots[i] ? label : label.slice(0, -1) + '…', x + slotW / 2, slotTop + (H - slotTop) / 2);
+          ctx.fillText(label === full ? label : label.slice(0, -1) + '…', x + slotW / 2, slotTop + (H - slotTop) / 2);
         }
         ctx.restore();
       }
