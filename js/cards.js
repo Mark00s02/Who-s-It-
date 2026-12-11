@@ -50,8 +50,9 @@ Modes.cards = {
       const { cols, w, h, W } = measure();
       const rows = Math.ceil(cards.length / cols), gapX = (W - cols * w) / (cols + 1), gapY = 16;
       const H = rows * h + (rows - 1) * gapY;
-      table.style.height = Math.max(380, H + 70) + 'px';
-      const top = (table.clientHeight - H) / 2;
+      const TH = Math.max(380, H + 70);
+      table.style.height = TH + 'px';
+      const top = (TH - H) / 2; // not clientHeight: the height is still animating at this point
       spots = cards.map((c, i) => {
         const col = i % cols, row = (i / cols) | 0, inRow = Math.min(cols, cards.length - row * cols);
         const shift = ((cols - inRow) * (w + gapX)) / 2;

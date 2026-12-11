@@ -24,8 +24,8 @@ Modes.groups = {
       interact: [0.49, 0.71, -3], wide: [0.5, 0.71, -3], show: [0.5, 0.71, -3], cheer0: [0.51, 0.695, -3],
       duck: [0.466, 0.8, -4], down: [0.5, 0.83, -12], slide: [0.545, 0.85, -10],
     };
-    // gifts: trade presents. santa: names drawn from a hat, no trading. pairs: groups of two.
-    const ev = app.groupEvent(), santa = ev === 'santa', gift = ev === 'gifts' || santa, pairs = ev === 'pairs', UNIT = pairs ? 'Pair' : 'Group';
+    // gifts: trade presents. pairs: groups of two.
+    const ev = app.groupEvent(), gift = ev === 'gifts', pairs = ev === 'pairs', UNIT = pairs ? 'Pair' : 'Group';
     const k = gift ? 1 : app.groupCount(), PER = gift ? 10 : 6, pick = a => a[(Math.random() * a.length) | 0]; // PER: people per row in a circle
     const people = U.shuffle(app.names()).map(raw => U.guessGender(raw)); // shuffled = random spot on the start line
 
@@ -44,11 +44,9 @@ Modes.groups = {
         </div>
         <p class="race-call" aria-live="polite"></p>
         <div class="controls">
-          <button class="btn big" data-act="go">${santa ? 'Draw names' : gift ? 'Start the exchange' : pairs ? 'Make pairs' : 'Make groups'}</button>
+          <button class="btn big" data-act="go">${gift ? 'Start the exchange' : pairs ? 'Make pairs' : 'Make groups'}</button>
           <button class="btn ghost" data-act="all" hidden>Download all photos</button>
-          <p class="hint">${santa
-            ? 'Everyone puts their name in the hat and draws someone else. The present each person holds shows who buys for them.'
-            : gift
+          <p class="hint">${gift
             ? 'Everyone brings a present, the presents get passed out at random, then people trade until the clock runs out. Every present keeps its From: tag.'
             : 'Everyone runs to a random group and gets until the clock runs out to swap or squabble. Then each group poses for its photo.'}</p>
         </div>
@@ -57,7 +55,6 @@ Modes.groups = {
     const field = el.querySelector('.grp-field'), album = el.querySelector('.grp-album'), clock = el.querySelector('.grp-clock');
     const liveBox = el.querySelector('.grp-live'), feedBox = el.querySelector('.grp-feed'), feed = feedBox.querySelector('ol');
     const call = el.querySelector('.race-call'), go = el.querySelector('[data-act=go]'), all = el.querySelector('[data-act=all]');
-    if (santa) { feedBox.hidden = true; liveBox.classList.add('recap'); } // a hat draw has no trading to report
     const timers = [], later = ms => new Promise(r => timers.push(setTimeout(r, ms)));
     let raf = 0, stepT = 0, groups = null, ch = 90, W = 0, zones = [], cards = [], alive = true;
 
@@ -117,7 +114,7 @@ Modes.groups = {
         const d = document.createElement('div');
         d.className = 'grp-zone';
         Object.assign(d.style, { left: z.x + 6 + 'px', top: z.y + 4 + 'px', width: z.w - 12 + 'px', height: z.h - 8 + 'px' });
-        d.innerHTML = `<span>${santa ? 'Secret Santa' : gift ? 'Gift exchange' : `${UNIT} ${g + 1}`}</span>`;
+        d.innerHTML = `<span>${gift ? 'Gift exchange' : `${UNIT} ${g + 1}`}</span>`;
         field.prepend(d);
       });
       // Everyone squeezes onto the start line, shoulder to shoulder if there's room.
@@ -140,8 +137,8 @@ Modes.groups = {
     async function run() {
       go.disabled = true; all.hidden = true;
       app.busy(true);
-      if (groups) { album.hidden = true; field.hidden = false; liveBox.classList.toggle('recap', santa); groups = null; toLine(); await later(450); }
-      call.textContent = santa ? 'Everyone in! Names go in the hat.' : gift ? 'Bring your presents in!' : pairs ? 'Find your buddy!' : 'Find your group!';
+      if (groups) { album.hidden = true; field.hidden = false; liveBox.classList.remove('recap'); groups = null; toLine(); await later(450); }
+      call.textContent = gift ? 'Bring your presents in!' : pairs ? 'Find your buddy!' : 'Find your group!';
       if (gift) figs.forEach(f => { f.gift = f; paintGift(f.giftEl, f); });
       feed.innerHTML = '';
       groups = U.makeGroups(figs, k);
@@ -265,7 +262,7 @@ Modes.groups = {
     async function passOut() {
       let order;
       do order = U.shuffle(figs); while (figs.length > 1 && order.some((g, i) => g === figs[i]));
-      call.textContent = santa ? 'Drawing names from the hat\u2026' : 'Pass the presents!';
+      call.textContent = 'Pass the presents!';
       figs.forEach(f => f.giftEl.classList.add('away'));
       Sound.whoosh();
       await Promise.all(figs.map((f, i) => flyGift(order[i], f, order[i], 900 + Math.random() * 500)));
@@ -573,7 +570,7 @@ Modes.groups = {
     async function afterRun() {
       const T = app.mingleTime();
       if (gift) await passOut();
-      if (T > 0 && alive && !santa) await mingle(T);
+      if (T > 0 && alive) await mingle(T);
       if (alive) gift ? giftList() : photoshoot();
     }
 
@@ -607,15 +604,15 @@ Modes.groups = {
       figs.forEach(f => {
         const li = document.createElement('li');
         li.style.setProperty('--h', f.gift.giftHue);
-        li.innerHTML = `<span class="gift-chip"></span><span><strong></strong> ${santa ? 'buys for' : 'got'} <em></em></span>`;
-        li.querySelector('strong').textContent = santa ? f.gift.name : f.name;
-        li.querySelector('em').textContent = santa ? f.name : `${f.gift.name}\u2019s present`;
+        li.innerHTML = '<span class="gift-chip"></span><span><strong></strong> got <em></em></span>';
+        li.querySelector('strong').textContent = f.name;
+        li.querySelector('em').textContent = `${f.gift.name}\u2019s present`;
         ol.appendChild(li);
       });
-      album.innerHTML = `<h3>${santa ? 'Secret Santas' : 'Who got what'}</h3>`;
+      album.innerHTML = '<h3>Who got what</h3>';
       album.appendChild(ol);
       album.hidden = false;
-      call.textContent = santa ? 'Shh! Keep your Secret Santa a secret.' : 'Everyone has a present. Open them up!';
+      call.textContent = 'Everyone has a present. Open them up!';
       Sound.fanfare();
       finish();
     }

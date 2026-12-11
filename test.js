@@ -51,6 +51,16 @@ assert.strictEqual(G('Rodrigo'), 'm'); assert.strictEqual(G('Charlotte'), 'f'); 
 assert.strictEqual(G('Sam'), 'm'); assert.deepStrictEqual(U.guessGender('Sam (girl)'), { name: 'Sam', g: 'f' });
 assert.deepStrictEqual(U.guessGender('Kai (boy)'), { name: 'Kai', g: 'm' }); assert.strictEqual(G('Error Tracker'), '');
 // Groups: everyone placed once, sizes differ by at most one.
+{ // best of 5 stops at 3, picks the winning side's most-hit outcome
+  const t = U.bestOf5(['Safe', 'Lucky']);
+  assert.strictEqual(t.add('Error'), false); t.add('Safe'); t.add('Error'); t.add('Safe');
+  assert.strictEqual(t.add('Bug'), true);
+  assert.deepStrictEqual(t.result(), { name: 'Error', safe: false, won: 3, of: 5 });
+  const u = U.bestOf5(['Safe']); u.add('Safe'); u.add('Safe'); assert.strictEqual(u.add('Safe'), true);
+  assert.strictEqual(u.result().safe, true);
+  const v = U.bestOf5(['Safe']); v.add('Safe'); v.add('Error'); // ran out of targets at 1-1: latest hit decides
+  assert.strictEqual(v.result().name, 'Error');
+}
 const gr = U.makeGroups(['a', 'b', 'c', 'd', 'e', 'f', 'g'], 3), sizes = gr.map(g => g.length);
 assert.deepStrictEqual(gr.flat().sort(), ['a', 'b', 'c', 'd', 'e', 'f', 'g']); assert(Math.max(...sizes) - Math.min(...sizes) <= 1);
 console.log('all checks passed');

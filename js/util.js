@@ -102,6 +102,25 @@
     },
 
     // Deal shuffled entries round-robin into k groups, so sizes differ by at most one.
+    // Best of 5 for outcomes: first side to 3 good or 3 bad wins (or the lead once the targets run out).
+    // The result is that side's most-hit outcome; on a tie, the latest one.
+    bestOf5(good) {
+      const isGood = new Set(good), hits = [];
+      let g = 0, b = 0;
+      return {
+        add(name) { hits.push(name); isGood.has(name) ? g++ : b++; return g >= 3 || b >= 3; },
+        score: () => ({ g, b, n: hits.length }),
+        result() {
+          const safe = g !== b ? g > b : isGood.has(hits[hits.length - 1]);
+          const mine = hits.filter(h => isGood.has(h) === safe), count = {};
+          mine.forEach(h => (count[h] = (count[h] || 0) + 1));
+          return { name: mine.reduce((a, h) => (count[h] >= count[a] ? h : a)), safe, won: safe ? g : b, of: g + b };
+        },
+      };
+    },
+    // "Good 2, bad 1 after 3 of 5." for the running tally
+    tally: ({ g, b, n }) => `Good ${g}, bad ${b} after ${n} of 5.`,
+
     makeGroups(items, k) {
       const g = Array.from({ length: k }, () => []);
       U.shuffle(items).forEach((it, i) => g[i % k].push(it));

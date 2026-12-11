@@ -36,7 +36,7 @@ const App = (() => {
   const bad = () => U.lines(list().bad);
   const items = () => state.pool === 'names' ? names() : repeat(good(), copies(list().goodN)).concat(repeat(bad(), copies(list().badN)));
   const pool = () => state.pool;
-  const groupEvent = () => ['gifts', 'santa', 'pairs'].includes(list().event) ? list().event : 'groups';
+  const groupEvent = () => ['gifts', 'pairs'].includes(list().event) ? list().event : 'groups';
   const groupCount = () => groupEvent() === 'pairs' ? Math.max(2, Math.floor(names().length / 2)) : Math.max(2, Math.min(12, Math.round(+list().groups) || 2));
   // Seconds everyone gets to swap and squabble before the photo. 0 skips straight to the photo.
   const mingleTime = () => { const m = Math.round(+list().mingle); return list().mingle === undefined || isNaN(m) ? 15 : Math.max(0, Math.min(120, m)); };
@@ -47,7 +47,7 @@ const App = (() => {
     if (state.pool !== 'outcomes') {
       const n = names().length, k = groupCount();
       $('#count').textContent = !n ? 'Empty. Type one name per line.'
-        : state.pool === 'groups' ? `${{ gifts: `${n} ${n === 1 ? 'person' : 'people'} swapping presents`, santa: `${n} ${n === 1 ? 'person' : 'people'} drawing names`, pairs: `${plural(n, 'name')} into ${plural(k, 'pair')}${n % 2 ? ', one pair of three' : ''}` }[groupEvent()] || `${plural(n, 'name')} into ${plural(k, 'group')}`}. Write (boy) or (girl) after a name if the guess is wrong.`
+        : state.pool === 'groups' ? `${{ gifts: `${n} ${n === 1 ? 'person' : 'people'} swapping presents`, pairs: `${plural(n, 'name')} into ${plural(k, 'pair')}${n % 2 ? ', one pair of three' : ''}` }[groupEvent()] || `${plural(n, 'name')} into ${plural(k, 'group')}`}. Write (boy) or (girl) after a name if the guess is wrong.`
         : `${plural(n, 'name')}. One per line.`;
     } else {
       const g = good().length * copies(list().goodN), b = bad().length * copies(list().badN);
@@ -60,7 +60,7 @@ const App = (() => {
     document.querySelectorAll('.pool button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pool === state.pool)));
     $('#namesBox').hidden = state.pool === 'outcomes';
     $('#eventBox').hidden = state.pool !== 'groups';
-    $('#mingleBox').hidden = state.pool !== 'groups' || groupEvent() === 'santa';
+    $('#mingleBox').hidden = state.pool !== 'groups';
     $('#grpBox').hidden = state.pool !== 'groups' || groupEvent() !== 'groups';
     document.querySelector('.tickets').hidden = state.pool === 'groups';
     $('#outBox').hidden = state.pool !== 'outcomes';
@@ -82,7 +82,6 @@ const App = (() => {
   function blocker(m) {
     if (m === Modes.groups) {
       if (groupEvent() === 'gifts') return names().length < 3 ? 'A gift exchange needs at least 3 people.' : '';
-      if (groupEvent() === 'santa') return names().length < 3 ? 'A Secret Santa draw needs at least 3 people.' : '';
       if (groupEvent() === 'pairs') return names().length < 4 ? 'Buddy pairs need at least 4 names.' : names().length > 24 ? 'Buddy pairs fit up to 24 names. Use Make groups for more.' : '';
       return names().length < groupCount() ? `${groupCount()} groups need at least ${groupCount()} names.` : '';
     }

@@ -10,7 +10,7 @@ Modes.balloons = {
         <p class="race-call" aria-live="polite"></p>
         <div class="controls">
           <button class="btn big">Throw a dart</button>
-          <p class="hint">The sight drifts by itself. Click the wall or press Space when it's over a balloon.</p>
+          <p class="hint">The sight drifts by itself. Click the wall or press Space when it's over a balloon.${app.pool() === 'outcomes' ? ' Pop 5: whichever comes up 3 times first, good or bad, is your result.' : ''}</p>
         </div>
       </div>`;
     const wall = el.querySelector('.bd-wall'), sight = el.querySelector('.bd-sight');
@@ -18,6 +18,7 @@ Modes.balloons = {
     const timers = [], later = (fn, ms) => timers.push(setTimeout(fn, ms));
     let W = 0, H = 0, D = 60, t = Math.random() * 10, last = performance.now(), raf = 0, sx = 0, sy = 0;
     let busy = false, won = false, tries = 0;
+    const best = app.pool() === 'outcomes' ? U.bestOf5(app.good()) : null; // outcomes: best of 5 pops
 
     const balloons = items.map((name, i) => {
       const b = document.createElement('div');
@@ -72,12 +73,21 @@ Modes.balloons = {
           busy = false; btn.disabled = false; app.busy(false);
           return;
         }
-        won = true; hit.gone = true; dart.remove();
+        hit.gone = true; dart.remove();
         hit.el.classList.add('pop'); Sound.bang();
         const tag = document.createElement('span');
-        tag.className = 'bd-tag'; tag.textContent = hit.name;
+        tag.className = 'bd-tag' + (best ? ' small' : ''); tag.textContent = hit.name;
         tag.style.left = hit.x + 'px'; tag.style.top = hit.y + 'px';
         wall.appendChild(tag);
+        if (best) {
+          const over = best.add(hit.name) || balloons.every(b => b.gone);
+          call.textContent = `Pop! ${hit.name}. ${U.tally(best.score())}`;
+          if (!over) { busy = false; btn.disabled = false; app.busy(false); return; }
+          won = true;
+          const r = best.result();
+          return later(() => app.result({ name: r.name, line: `${r.won} of ${r.of} balloons came up ${r.safe ? 'good' : 'bad'}. You get`, safe: r.safe }), 1400);
+        }
+        won = true;
         call.textContent = `Pop! Inside: ${hit.name}`;
         later(() => app.result({ name: hit.name, line: tries > 1 ? `Dart ${tries} popped the balloon` : 'First dart popped the balloon' }), 1400);
       }, 260);

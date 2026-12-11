@@ -526,6 +526,8 @@ body.flash .bulb { animation: lit .18s 6; }
 .duck.hit .duck-bob { animation: none; transform: scale(1.45) translateY(-14px); }
 .duck.flipped .duck-flip { transform: rotateY(180deg); }
 .duck.flipped .duck-hole { opacity: 0; }
+.duck.done .duck-bob { transform: none; }
+.duck.done { z-index: auto; cursor: default; }
 .duck.dim { opacity: .4; }
 .frozen .duck, .frozen .duck-bob, .frozen .strip { animation-play-state: paused; }
 .gal .hint { margin-top: 14px; }
@@ -891,17 +893,25 @@ body.flash .bulb { animation: lit .18s 6; }
 .grp-album:has(.gift-list) { display: block; background: var(--stock); color: var(--ink); padding: 18px 24px 22px; border-radius: 4px; }
 .grp-album:has(.gift-list) h3 { margin: 0 0 12px; }
 
-/* ---------- scratch card ---------- */
-.scr { display: flex; flex-direction: column; align-items: center; }
-.scr-ticket { width: min(100%, 520px); padding: 22px 26px 18px; background: var(--stock); color: var(--ink); border: 3px solid var(--ink);
+/* ---------- lucky ticket (scratch card) ---------- */
+.lt { display: flex; flex-direction: column; align-items: center; }
+.lt-ticket { width: min(100%, 520px); padding: 22px 26px 18px; background: var(--stock); color: var(--ink); border: 3px solid var(--ink);
   border-radius: 6px; box-shadow: 0 10px 0 rgba(0,0,0,.25); transform: rotate(-1deg);
   background-image: radial-gradient(circle at 0 50%, var(--felt) 11px, transparent 12px), radial-gradient(circle at 100% 50%, var(--felt) 11px, transparent 12px); }
-.scr-head { margin: 0 0 12px; font: 400 34px/1 var(--display); color: var(--oxblood); text-align: center; }
-.scr-win { position: relative; height: 140px; display: grid; place-items: center; border: 2px dashed rgba(35,26,20,.5); border-radius: 4px; background: #fff7e2; }
-.scr-name { font-family: var(--display); color: var(--oxblood); padding: 0 12px; text-align: center; line-height: 1.05; overflow-wrap: anywhere; }
-.scr-foil { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 3px; cursor: crosshair; touch-action: none; transition: opacity .6s; }
-.scr-foil.gone { opacity: 0; pointer-events: none; }
-.scr-small { margin: 12px 0 0; font-size: 14px; font-style: italic; color: #6d6250; text-align: center; }
+.lt-head { margin: 0 0 12px; font: 400 34px/1 var(--display); color: var(--oxblood); text-align: center; }
+.lt-win { position: relative; height: 140px; display: grid; place-items: center; border: 2px dashed rgba(35,26,20,.5); border-radius: 4px; background: #fff7e2; }
+.lt-name { font-family: var(--display); color: var(--oxblood); padding: 0 12px; text-align: center; line-height: 1.05; overflow-wrap: anywhere; }
+.lt-foil { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 3px; cursor: crosshair; touch-action: none; transition: opacity .6s; }
+.lt-foil.gone { opacity: 0; pointer-events: none; }
+.lt-pick { width: 100%; display: flex; flex-wrap: wrap; justify-content: center; gap: 22px; padding: 20px 0; }
+.lt-stub { width: 190px; height: 250px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; padding: 22px 12px;
+  background: var(--stock); color: var(--ink); border: 3px solid var(--ink); border-radius: 6px; cursor: pointer; font: inherit;
+  box-shadow: 0 8px 0 rgba(0,0,0,.25); transform: rotate(var(--tilt)); transition: transform .15s;
+  background-image: linear-gradient(transparent 38%, #b9c0c2 38% 70%, transparent 70%); }
+.lt-stub:hover, .lt-stub:focus-visible { transform: rotate(0deg) translateY(-8px); }
+.lt-stub .lt-head { margin: 0; font-size: 26px; }
+.lt-no { font-size: 15px; font-style: italic; color: #6d6250; }
+.lt-small { margin: 12px 0 0; font-size: 14px; font-style: italic; color: #6d6250; text-align: center; }
 
 /* ---------- balloon darts ---------- */
 .bd-wall { position: relative; width: min(100%, 760px); margin: 0 auto; overflow: hidden; cursor: crosshair; touch-action: manipulation;
@@ -925,3 +935,4 @@ body.flash .bulb { animation: lit .18s 6; }
   border: 2px solid var(--ink); font: 400 28px/1.1 var(--display); white-space: nowrap; animation: bd-tag .4s ease-out; }
 @keyframes bd-tag { from { transform: translate(-50%, -50%) scale(.3); } }
 @media (prefers-reduced-motion: reduce) { .bln { animation: none; } }
+.bd-tag.small { font-size: 18px; padding: 3px 9px; }

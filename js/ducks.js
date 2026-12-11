@@ -19,12 +19,13 @@ Modes.ducks = {
           <div class="valance"></div>
           <img class="curtain l" src="${G}curtain.png" alt=""><img class="curtain r" src="${G}curtain.png" alt="">
         </div>
-        <p class="hint" aria-live="polite">Shoot a duck. What's on its back is the pick.</p>
+        <p class="hint" aria-live="polite">${app.pool() === 'outcomes' ? 'You get 5 shots. Whichever comes up 3 times first, good or bad, is your result.' : "Shoot a duck. What's on its back is the pick."}</p>
       </div>`;
     const booth = el.querySelector('.gal-booth'), hint = el.querySelector('.hint');
     const lanes = [el.querySelector('.lane.back'), el.querySelector('.lane.front')];
     const timers = [];
     let shot = false;
+    const best = app.pool() === 'outcomes' ? U.bestOf5(app.good()) : null; // outcomes: best of 5 shots
 
     const ducks = items.map((name, i) => {
       const b = document.createElement('button');
@@ -62,7 +63,7 @@ Modes.ducks = {
     }
 
     function shoot(d, e) {
-      if (shot) return;
+      if (shot || d.classList.contains('hit')) return;
       shot = true;
       app.busy(true);
       Sound.bang();
@@ -72,9 +73,25 @@ Modes.ducks = {
       hole.style.left = Math.max(10, Math.min(r.width - 40, e.clientX - r.left - 15)) + 'px';
       hole.style.top = Math.max(10, Math.min(r.height - 40, e.clientY - r.top - 15)) + 'px';
       d.classList.add('hit');
+      if (best) return tally(d);
       ducks.forEach(o => o !== d && o.classList.add('dim'));
       timers.push(setTimeout(() => { d.classList.add('flipped'); Sound.flip(); hint.textContent = `It says: ${d.dataset.name}`; }, 450));
       timers.push(setTimeout(() => app.result({ name: d.dataset.name, line: 'You shot the duck marked' }), 1600));
+    }
+
+    // Outcomes: the shot duck shows its outcome, shrinks back into the lane, and play goes on until one side has 3.
+    function tally(d) {
+      timers.push(setTimeout(() => {
+        d.classList.add('flipped'); Sound.flip();
+        const over = best.add(d.dataset.name) || ducks.every(o => o.classList.contains('hit'));
+        hint.textContent = `${d.dataset.name}. ${U.tally(best.score())}`;
+        if (over) {
+          const r = best.result();
+          ducks.forEach(o => !o.classList.contains('hit') && o.classList.add('dim'));
+          return timers.push(setTimeout(() => app.result({ name: r.name, line: `${r.won} of ${r.of} shots came up ${r.safe ? 'good' : 'bad'}. You get`, safe: r.safe }), 1300));
+        }
+        timers.push(setTimeout(() => { d.classList.add('done'); booth.classList.remove('frozen'); shot = false; app.busy(false); }, 900));
+      }, 450));
     }
 
     layout();
