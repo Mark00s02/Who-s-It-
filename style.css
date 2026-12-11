@@ -675,11 +675,9 @@ body.flash .bulb { animation: lit .18s 6; }
   font: 400 15px var(--display); color: var(--brass-lite);
 }
 .cap {
-  position: absolute; left: 0; top: 0; width: var(--cap); height: var(--cap); border-radius: 50%; z-index: 3;
-  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .7) 0 8%, transparent 22%), linear-gradient(var(--c) 0 50%, #f4efe2 50%);
-  border: 2px solid #231a14; box-shadow: inset 0 -4px 6px rgba(0, 0, 0, .25);
+  position: absolute; left: 0; top: 0; width: var(--cap); height: var(--cap); z-index: 3;
+  background: center / contain no-repeat; filter: drop-shadow(0 3px 2px rgba(0, 0, 0, .35));
 }
-.cap::before { content: ''; position: absolute; left: -2px; right: -2px; top: calc(50% - 2px); height: 3px; background: rgba(35, 26, 20, .6); }
 .cap-tag {
   position: absolute; left: -6px; bottom: 105%; transform: scale(0); transform-origin: 20% 100%;
   width: max-content; max-width: 150px; padding: 4px 9px 2px; text-align: center; overflow-wrap: anywhere;
@@ -688,7 +686,6 @@ body.flash .bulb { animation: lit .18s 6; }
 }
 .cap.open { z-index: 60; }
 .cap.open .cap-tag { transform: scale(1); }
-.cap.open { background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, .7) 0 8%, transparent 22%), linear-gradient(transparent 0 50%, #f4efe2 50%); border-top-color: transparent; }
 .pot-ring.crowd .pl-name { font-size: 11px; line-height: 1.1; max-width: 74px; padding: 1px 4px 0; white-space: normal; text-align: center; overflow-wrap: break-word; }
 
 /* ---------- Groups ---------- */
@@ -872,13 +869,9 @@ body.flash .bulb { animation: lit .18s 6; }
 }
 
 /* Gift exchange: a wrapped present in the giver's colour with a From: tag */
-.gift { --gw: calc(var(--ch) * .36); position: absolute; left: 50%; top: 88%; z-index: 2; width: var(--gw); height: calc(var(--gw) * .82); transform: translate(-50%, -50%); pointer-events: none; }
-.gift i { position: absolute; inset: 0; border: 2px solid var(--ink); border-radius: 2px;
-  background: linear-gradient(90deg, transparent 42%, #f2c14e 42% 58%, transparent 58%), linear-gradient(180deg, hsl(var(--h) 62% 36%) 0 22%, transparent 22%), hsl(var(--h) 62% 46%);
-  box-shadow: 0 3px 4px rgba(0, 0, 0, .35); }
-.gift i::before { content: ''; position: absolute; left: 50%; top: -34%; width: 70%; height: 45%; transform: translateX(-50%);
-  background: radial-gradient(ellipse 30% 45% at 27% 60%, #f2c14e 96%, transparent), radial-gradient(ellipse 30% 45% at 73% 60%, #f2c14e 96%, transparent); }
-.gift b { position: absolute; left: 50%; top: 58%; transform: translate(-50%, -50%) rotate(-4deg); width: max-content; max-width: calc(var(--gw) * 2.2);
+.gift { --gw: calc(var(--ch) * .38); position: absolute; left: 50%; top: 92%; z-index: 2; width: var(--gw); height: var(--gw); transform: translate(-50%, -50%); pointer-events: none; }
+.gift img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.gift b { position: absolute; left: 50%; top: 64%; transform: translate(-50%, -50%) rotate(-4deg); width: max-content; max-width: calc(var(--gw) * 2.2);
   padding: 0 3px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 max(8px, calc(var(--ch) * .075))/1.2 var(--body); color: var(--ink); background: #fff; border: 1px solid rgba(35, 26, 20, .6); border-radius: 2px; }
 .gift.away { visibility: hidden; }
 .gift.fly { left: 0; top: 0; z-index: 3600; }
@@ -888,8 +881,7 @@ body.flash .bulb { animation: lit .18s 6; }
 .gift-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px 28px; }
 .gift-list li { display: flex; align-items: center; gap: 10px; font-size: 1.1rem; }
 .gift-list em { font-style: normal; }
-.gift-chip { flex: none; width: 22px; height: 18px; border: 2px solid var(--ink); border-radius: 2px;
-  background: linear-gradient(90deg, transparent 42%, #f2c14e 42% 58%, transparent 58%), hsl(var(--h), 62%, 46%); }
+.gift-chip { flex: none; width: 28px; height: 28px; object-fit: contain; }
 .grp-album:has(.gift-list) { display: block; background: var(--stock); color: var(--ink); padding: 18px 24px 22px; border-radius: 4px; }
 .grp-album:has(.gift-list) h3 { margin: 0 0 12px; }
 

@@ -59,9 +59,12 @@ Modes.groups = {
     let raf = 0, stepT = 0, groups = null, ch = 90, W = 0, zones = [], cards = [], alive = true;
 
     // A wrapped present with a "From:" tag. The wrapping colour belongs to the giver, so a present is easy to follow.
-    const GIFT = '<span class="gift"><i></i><b></b></span>';
+    // Presents are Kenney Holiday Kit models (CC0), rendered to PNG; each giver's is tinted to their own hue.
+    const GIFT = '<span class="gift"><img alt=""><b></b></span>';
+    const MODELS = ['a-cube', 'b-rectangle', 'a-round', 'b-cube', 'a-rectangle', 'b-round'];
+    const giftLook = (img, giver) => { img.src = `assets/gifts/${giver.giftModel}.png`; img.style.filter = `hue-rotate(${giver.giftHue}deg)`; };
     function paintGift(el, giver) {
-      el.style.setProperty('--h', giver.giftHue);
+      giftLook(el.querySelector('img'), giver);
       el.querySelector('b').textContent = `From: ${giver.name}`;
     }
     function setGift(f, giver) {
@@ -84,7 +87,7 @@ Modes.groups = {
       d.innerHTML = `<div class="gp-body">${Object.keys(look).map(l => `<img alt="" data-l="${l}" style="filter:${look[l]}">`).join('')}</div><span class="gp-tag"></span><span class="gp-say" hidden></span>${gift ? GIFT : ''}`;
       d.querySelector('.gp-tag').textContent = p.name;
       field.appendChild(d);
-      return { name: p.name, key, robot, look, el: d, body: d.querySelector('.gp-body'), imgs: [...d.querySelectorAll('img')], x: 0, y: 0, giftHue: (hi * 137) % 360, giftEl: d.querySelector('.gift') };
+      return { name: p.name, key, robot, look, el: d, body: d.querySelector('.gp-body'), imgs: [...d.querySelectorAll('.gp-body img')], x: 0, y: 0, giftHue: (hi * 137) % 360, giftModel: MODELS[hi % MODELS.length], giftEl: d.querySelector('.gift') };
     });
     // Everyone starts out holding their own present.
     if (gift) figs.forEach(f => { f.gift = f; paintGift(f.giftEl, f); });
@@ -235,7 +238,7 @@ Modes.groups = {
     // Gift mode: the two presents fly across instead of the people moving.
     function flyGift(from, to, giver, dur) {
       const fl = document.createElement('span');
-      fl.className = 'gift fly'; fl.innerHTML = '<i></i><b></b>';
+      fl.className = 'gift fly'; fl.innerHTML = '<img alt=""><b></b>';
       paintGift(fl, giver);
       field.append(fl);
       const at = f => [f.x, f.y - ch * 0.11], [x0, y0] = at(from), [x1, y1] = at(to), lift = ch * 0.8;
@@ -295,7 +298,7 @@ Modes.groups = {
       d.className = 'cast-fig' + (right ? ' right' : '');
       d.innerHTML = `<div class="cast-say" hidden></div><div class="cast-pic"><div class="cast-body${right ? ' flip' : ''}">${Object.keys(f.look).map(l => `<img alt="" data-l="${l}" style="filter:${f.look[l]}">`).join('')}</div>${gift ? GIFT : ''}</div><strong></strong><small></small>`;
       d.querySelector('strong').textContent = f.name;
-      const card = { el: d, imgs: [...d.querySelectorAll('img')], say: d.querySelector('.cast-say'), grp: d.querySelector('small'), gift: d.querySelector('.gift') };
+      const card = { el: d, imgs: [...d.querySelectorAll('.cast-body img')], say: d.querySelector('.cast-say'), grp: d.querySelector('small'), gift: d.querySelector('.gift') };
       castCards.set(f, card);
       if (gift) paintGift(card.gift, f.gift);
       cpose(f, 'idle'); cgroup(f);
@@ -603,8 +606,8 @@ Modes.groups = {
       ol.className = 'gift-list';
       figs.forEach(f => {
         const li = document.createElement('li');
-        li.style.setProperty('--h', f.gift.giftHue);
-        li.innerHTML = '<span class="gift-chip"></span><span><strong></strong> got <em></em></span>';
+        li.innerHTML = '<img class="gift-chip" alt=""><span><strong></strong> got <em></em></span>';
+        giftLook(li.querySelector('img'), f.gift);
         li.querySelector('strong').textContent = f.name;
         li.querySelector('em').textContent = `${f.gift.name}\u2019s present`;
         ol.appendChild(li);

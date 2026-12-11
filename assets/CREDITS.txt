@@ -10,3 +10,7 @@ assets/people/* : poses from Kenney "Toon Characters 1" (CC0), split into base/s
 js/people-data.js : the same Kenney poses (CC0) embedded as data URLs for the downloadable group photos.
 js/backdrops-data.js : group photo backdrops, reprojected from Poly Haven panoramas (CC0, polyhaven.com): comfy_cafe, cinema_lobby, circus_arena, ballroom, christmas_photo_studio_01, park_music_stage, rooftop_night, school_hall, secluded_beach, sunny_rose_garden, theater_01, warm_bar, art_studio.
 assets/people/pc*.png and the pc* entries in js/people-data.js : Kenney "Platformer Characters" (CC0, kenney.nl), rendered from the vector sheets at 3x and split into recolourable layers.
+assets/gifts/*.png : presents from Kenney "Holiday Kit" (CC0, kenney.nl), rendered from the OBJ models.
+  https://kenney.nl/assets/holiday-kit
+assets/plush/*.png : claw machine prizes from Kenney "Animal Pack Remastered" (CC0, kenney.nl), round outline set.
+  https://kenney.nl/assets/animal-pack-redux

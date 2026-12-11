@@ -1,10 +1,11 @@
-// Claw machine. Every entry is sealed in a prize capsule in the pit. Steer the claw, drop it, and hope the grip holds.
-// Capsules don't show what's inside, and the claw drops 40% of what it grabs, just like the real thing.
+// Claw machine. Every entry is on the hidden tag of a plush toy in the pit. Steer the claw, drop it, and hope the grip holds.
+// You can't see whose name a plush carries, and the claw drops 40% of what it grabs, just like the real thing.
 Modes.claw = {
   label: 'Claw machine', min: 2,
   mount(el, app) {
     const items = U.shuffle(app.items()), n = items.length;
-    const COLOURS = ['#8a2530', '#2f6f7c', '#d8a42b', '#5b3352', '#3f8a5a', '#c4573a'];
+    // Prizes are plush animals (Kenney "Animal Pack Remastered", CC0); the name is on a tag you only see once it's won.
+    const PLUSH = U.shuffle(['bear', 'buffalo', 'chick', 'chicken', 'cow', 'crocodile', 'dog', 'duck', 'elephant', 'frog', 'giraffe', 'goat', 'gorilla', 'hippo', 'horse', 'monkey', 'moose', 'narwhal', 'owl', 'panda', 'parrot', 'penguin', 'pig', 'rabbit', 'rhino', 'sloth', 'snake', 'walrus', 'whale', 'zebra']);
     const GRIP = 0.6, RAIL = 14, HEAD = 70;
     el.innerHTML = `
       <div class="claw">
@@ -24,7 +25,7 @@ Modes.claw = {
         <p class="race-call" aria-live="polite"></p>
         <div class="controls">
           <button class="btn big">Drop the claw</button>
-          <p class="hint">Steer with your mouse or the arrow keys. Click inside the glass or press the button to drop. You can't see what's inside, and the grip can slip.</p>
+          <p class="hint">Steer with your mouse or the arrow keys. Click inside the glass or press the button to drop. You can't see whose name is on each tag, and the grip can slip.</p>
         </div>
       </div>`;
     const glass = el.querySelector('.claw-glass'), rig = el.querySelector('.claw-rig'), cable = el.querySelector('.claw-cable');
@@ -63,7 +64,7 @@ Modes.claw = {
         if (!c) {
           const e = document.createElement('div');
           e.className = 'cap';
-          e.style.setProperty('--c', COLOURS[j % COLOURS.length]);
+          e.style.backgroundImage = `url(assets/plush/${PLUSH[j % PLUSH.length]}.png)`;
           e.innerHTML = '<span class="cap-tag"></span>';
           e.querySelector('.cap-tag').textContent = name;
           glass.appendChild(e);
@@ -101,7 +102,7 @@ Modes.claw = {
       if (busy || won) return;
       busy = true; btn.disabled = true; app.busy(true); tries++;
       call.textContent = '';
-      // the top-most capsule close enough under the claw
+      // the top-most plush close enough under the claw
       const under = caps.filter(c => !c.gone && Math.abs(c.x - clawX) < D * 0.55).sort((a, b) => a.y - b.y)[0];
       const depth = under ? under.y - RAIL - 46 : floorY() - RAIL - HEAD + 4;
       Sound.whoosh();
@@ -143,9 +144,9 @@ Modes.claw = {
       won = true;
       under.r = 0; place(under);
       under.el.classList.add('open'); Sound.ding();
-      call.textContent = `Inside: ${under.name}`;
+      call.textContent = `The tag says: ${under.name}`;
       await sleep(1300);
-      if (alive) app.result({ name: under.name, line: tries > 1 ? `Took ${tries} goes. The capsule held` : 'First go! The capsule held' });
+      if (alive) app.result({ name: under.name, line: tries > 1 ? `Took ${tries} goes. The tag on the plush says` : 'First go! The tag on the plush says' });
     }
 
     glass.addEventListener('pointermove', e => { goalX = clampX(e.clientX - glass.getBoundingClientRect().left); });
