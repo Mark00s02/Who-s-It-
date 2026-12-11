@@ -36,7 +36,8 @@ const App = (() => {
   const bad = () => U.lines(list().bad);
   const items = () => state.pool === 'names' ? names() : repeat(good(), copies(list().goodN)).concat(repeat(bad(), copies(list().badN)));
   const pool = () => state.pool;
-  const groupCount = () => Math.max(2, Math.min(12, Math.round(+list().groups) || 2));
+  const groupEvent = () => ['gifts', 'santa', 'pairs'].includes(list().event) ? list().event : 'groups';
+  const groupCount = () => groupEvent() === 'pairs' ? Math.max(2, Math.floor(names().length / 2)) : Math.max(2, Math.min(12, Math.round(+list().groups) || 2));
   // Seconds everyone gets to swap and squabble before the photo. 0 skips straight to the photo.
   const mingleTime = () => { const m = Math.round(+list().mingle); return list().mingle === undefined || isNaN(m) ? 15 : Math.max(0, Math.min(120, m)); };
   const modeId = () => state.pool === 'groups' ? 'groups' : state.mode;
@@ -46,7 +47,7 @@ const App = (() => {
     if (state.pool !== 'outcomes') {
       const n = names().length, k = groupCount();
       $('#count').textContent = !n ? 'Empty. Type one name per line.'
-        : state.pool === 'groups' ? `${plural(n, 'name')} into ${plural(k, 'group')}. Write (boy) or (girl) after a name if the guess is wrong.`
+        : state.pool === 'groups' ? `${{ gifts: `${n} ${n === 1 ? 'person' : 'people'} swapping presents`, santa: `${n} ${n === 1 ? 'person' : 'people'} drawing names`, pairs: `${plural(n, 'name')} into ${plural(k, 'pair')}${n % 2 ? ', one pair of three' : ''}` }[groupEvent()] || `${plural(n, 'name')} into ${plural(k, 'group')}`}. Write (boy) or (girl) after a name if the guess is wrong.`
         : `${plural(n, 'name')}. One per line.`;
     } else {
       const g = good().length * copies(list().goodN), b = bad().length * copies(list().badN);
@@ -58,7 +59,9 @@ const App = (() => {
       .map(n => `<option${n === state.current ? ' selected' : ''}>${esc(n)}</option>`).join('');
     document.querySelectorAll('.pool button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.pool === state.pool)));
     $('#namesBox').hidden = state.pool === 'outcomes';
-    $('#grpBox').hidden = $('#mingleBox').hidden = state.pool !== 'groups';
+    $('#eventBox').hidden = state.pool !== 'groups';
+    $('#mingleBox').hidden = state.pool !== 'groups' || groupEvent() === 'santa';
+    $('#grpBox').hidden = state.pool !== 'groups' || groupEvent() !== 'groups';
     document.querySelector('.tickets').hidden = state.pool === 'groups';
     $('#outBox').hidden = state.pool !== 'outcomes';
     const l = list();
@@ -66,6 +69,7 @@ const App = (() => {
     $('#goodTa').value = l.good; $('#badTa').value = l.bad;
     $('#goodN').value = copies(l.goodN); $('#badN').value = copies(l.badN);
     $('#grpN').value = groupCount();
+    $('#grpEvent').value = groupEvent();
     $('#mingleN').value = mingleTime();
     $('#delList').disabled = Object.keys(state.lists).length < 2;
     renderCount();
@@ -76,7 +80,12 @@ const App = (() => {
   }
 
   function blocker(m) {
-    if (m === Modes.groups) return names().length < groupCount() ? `${groupCount()} groups need at least ${groupCount()} names.` : '';
+    if (m === Modes.groups) {
+      if (groupEvent() === 'gifts') return names().length < 3 ? 'A gift exchange needs at least 3 people.' : '';
+      if (groupEvent() === 'santa') return names().length < 3 ? 'A Secret Santa draw needs at least 3 people.' : '';
+      if (groupEvent() === 'pairs') return names().length < 4 ? 'Buddy pairs need at least 4 names.' : names().length > 24 ? 'Buddy pairs fit up to 24 names. Use Make groups for more.' : '';
+      return names().length < groupCount() ? `${groupCount()} groups need at least ${groupCount()} names.` : '';
+    }
     if (m.usesNames) return names().length < m.min ? `${m.label} needs at least ${m.min} names.` : '';
     if (state.pool === 'outcomes') {
       if (m.outcomeEvent) return good().length && bad().length ? '' : `${m.label} needs at least one good and one bad outcome.`;
@@ -138,7 +147,8 @@ const App = (() => {
     const before = JSON.stringify([items(), good(), bad()]);
     list()[f] = /N$/.test(f) ? copies(e.target.value) : e.target.value;
     if (f === 'mingle') { save(); return; } // read when the next round starts, no rebuild needed
-    if (f === 'groups') { save(); renderCount(); clearTimeout(remountT); remountT = setTimeout(() => { if (!document.body.classList.contains('chase')) mount(); }, 700); return; }
+    if (f === 'event') renderList(); // shows or hides the number of groups
+    if (f === 'groups' || f === 'event') { save(); renderCount(); clearTimeout(remountT); remountT = setTimeout(() => { if (!document.body.classList.contains('chase')) mount(); }, 700); return; }
     save(); renderCount();
     if (JSON.stringify([items(), good(), bad()]) === before) return;
     // Rebuild the game once typing pauses, but never yank a spin out from under someone.
@@ -203,7 +213,7 @@ const App = (() => {
   sb.addEventListener('click', () => { Sound.toggle(); paintSound(); });
   paintSound();
 
-  const api = { items, names, good, bad, pool, busy, result, keyOK, groupCount, mingleTime };
+  const api = { items, names, good, bad, pool, busy, result, keyOK, groupCount, groupEvent, mingleTime };
   renderList();
   renderTabs();
   mount();

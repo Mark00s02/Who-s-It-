@@ -41,6 +41,15 @@
       <label for="entries" class="sr">Names, one per line</label>
       <textarea id="entries" data-field="names" rows="9" spellcheck="false" placeholder="Ana&#10;Ben&#10;Sam"></textarea>
     </div>
+    <div id="eventBox" class="grpbox" hidden>
+      <label for="grpEvent">Event</label>
+      <select id="grpEvent" data-field="event">
+        <option value="groups">Make groups</option>
+        <option value="pairs">Buddy pairs</option>
+        <option value="gifts">Gift exchange</option>
+        <option value="santa">Secret Santa draw</option>
+      </select>
+    </div>
     <div id="grpBox" class="grpbox" hidden>
       <label for="grpN">Number of groups</label>
       <input id="grpN" data-field="groups" type="number" min="2" max="12" inputmode="numeric">
@@ -81,6 +90,8 @@
       <button class="ticket" role="tab" data-mode="roulette" style="--tilt:-.5deg">Roulette</button>
       <button class="ticket" role="tab" data-mode="knife" style="--tilt:1.5deg">Knife board</button>
       <button class="ticket" role="tab" data-mode="challenge" style="--tilt:-1deg">Beat the clock</button>
+      <button class="ticket" role="tab" data-mode="scratch" style="--tilt:1.1deg">Scratch card</button>
+      <button class="ticket" role="tab" data-mode="balloons" style="--tilt:-.8deg">Balloon darts</button>
     </nav>
     <div id="stage" role="tabpanel"></div>
   </section>
@@ -111,6 +122,8 @@
 <script src="js/roulette.js"></script>
 <script src="js/knife.js"></script>
 <script src="js/challenge.js"></script>
+<script src="js/scratch.js"></script>
+<script src="js/balloons.js"></script>
 <script src="js/groups.js"></script>
 <script src="js/app.js"></script>
 </body>

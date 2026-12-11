@@ -4,6 +4,8 @@
 // Characters are Kenney "Toon Characters" (CC0), split into base/shirt/shorts/skin layers so each person gets their
 // own shirt, shorts and skin colour. Names that don't read as a boy or a girl get a robot or a zombie.
 // Extra cast from Kenney "Platformer Characters" (CC0), keys starting with pc.
+// Gift exchange event: one big circle, everyone's present ("From: giver") is passed out at random and then traded
+// under the same timer, broadcast and background chaos. Trades never hand anyone their own present back.
 Modes.groups = {
   label: 'Groups', min: 2,
   mount(el, app) {
@@ -22,7 +24,9 @@ Modes.groups = {
       interact: [0.49, 0.71, -3], wide: [0.5, 0.71, -3], show: [0.5, 0.71, -3], cheer0: [0.51, 0.695, -3],
       duck: [0.466, 0.8, -4], down: [0.5, 0.83, -12], slide: [0.545, 0.85, -10],
     };
-    const k = app.groupCount(), pick = a => a[(Math.random() * a.length) | 0];
+    // gifts: trade presents. santa: names drawn from a hat, no trading. pairs: groups of two.
+    const ev = app.groupEvent(), santa = ev === 'santa', gift = ev === 'gifts' || santa, pairs = ev === 'pairs', UNIT = pairs ? 'Pair' : 'Group';
+    const k = gift ? 1 : app.groupCount(), PER = gift ? 10 : 6, pick = a => a[(Math.random() * a.length) | 0]; // PER: people per row in a circle
     const people = U.shuffle(app.names()).map(raw => U.guessGender(raw)); // shuffled = random spot on the start line
 
     el.innerHTML = `
@@ -40,18 +44,34 @@ Modes.groups = {
         </div>
         <p class="race-call" aria-live="polite"></p>
         <div class="controls">
-          <button class="btn big" data-act="go">Make groups</button>
+          <button class="btn big" data-act="go">${santa ? 'Draw names' : gift ? 'Start the exchange' : pairs ? 'Make pairs' : 'Make groups'}</button>
           <button class="btn ghost" data-act="all" hidden>Download all photos</button>
-          <p class="hint">Everyone runs to a random group and gets until the clock runs out to swap or squabble. Then each group poses for its photo.</p>
+          <p class="hint">${santa
+            ? 'Everyone puts their name in the hat and draws someone else. The present each person holds shows who buys for them.'
+            : gift
+            ? 'Everyone brings a present, the presents get passed out at random, then people trade until the clock runs out. Every present keeps its From: tag.'
+            : 'Everyone runs to a random group and gets until the clock runs out to swap or squabble. Then each group poses for its photo.'}</p>
         </div>
         <div class="grp-album" hidden></div>
       </div>`;
     const field = el.querySelector('.grp-field'), album = el.querySelector('.grp-album'), clock = el.querySelector('.grp-clock');
     const liveBox = el.querySelector('.grp-live'), feedBox = el.querySelector('.grp-feed'), feed = feedBox.querySelector('ol');
     const call = el.querySelector('.race-call'), go = el.querySelector('[data-act=go]'), all = el.querySelector('[data-act=all]');
+    if (santa) { feedBox.hidden = true; liveBox.classList.add('recap'); } // a hat draw has no trading to report
     const timers = [], later = ms => new Promise(r => timers.push(setTimeout(r, ms)));
     let raf = 0, stepT = 0, groups = null, ch = 90, W = 0, zones = [], cards = [], alive = true;
 
+    // A wrapped present with a "From:" tag. The wrapping colour belongs to the giver, so a present is easy to follow.
+    const GIFT = '<span class="gift"><i></i><b></b></span>';
+    function paintGift(el, giver) {
+      el.style.setProperty('--h', giver.giftHue);
+      el.querySelector('b').textContent = `From: ${giver.name}`;
+    }
+    function setGift(f, giver) {
+      f.gift = giver;
+      paintGift(f.giftEl, giver);
+      if (castCards.has(f)) { paintGift(castCards.get(f).gift, giver); cgroup(f); }
+    }
     // Spread hues so two shirts next to each other rarely match.
     const hueStep = 360 / Math.max(5, people.length);
     const figs = U.shuffle(people.map((p, i) => i)).map((hi, order) => {
@@ -64,11 +84,13 @@ Modes.groups = {
       };
       const d = document.createElement('div');
       d.className = 'gp';
-      d.innerHTML = `<div class="gp-body">${Object.keys(look).map(l => `<img alt="" data-l="${l}" style="filter:${look[l]}">`).join('')}</div><span class="gp-tag"></span><span class="gp-say" hidden></span>`;
+      d.innerHTML = `<div class="gp-body">${Object.keys(look).map(l => `<img alt="" data-l="${l}" style="filter:${look[l]}">`).join('')}</div><span class="gp-tag"></span><span class="gp-say" hidden></span>${gift ? GIFT : ''}`;
       d.querySelector('.gp-tag').textContent = p.name;
       field.appendChild(d);
-      return { name: p.name, key, robot, look, el: d, body: d.querySelector('.gp-body'), imgs: [...d.querySelectorAll('img')], x: 0, y: 0 };
+      return { name: p.name, key, robot, look, el: d, body: d.querySelector('.gp-body'), imgs: [...d.querySelectorAll('img')], x: 0, y: 0, giftHue: (hi * 137) % 360, giftEl: d.querySelector('.gift') };
     });
+    // Everyone starts out holding their own present.
+    if (gift) figs.forEach(f => { f.gift = f; paintGift(f.giftEl, f); });
     const src = (f, pose) => f.imgs.forEach(im => (im.src = f.robot ? `${P}${f.key}_${pose}.png` : `${P}${f.key}_${pose}_${im.dataset.l}.png`));
     const place = f => { f.el.style.left = f.x + 'px'; f.el.style.top = f.y + 'px'; f.el.style.zIndex = Math.round(f.y); };
     figs.forEach(f => src(f, 'idle'));
@@ -79,7 +101,7 @@ Modes.groups = {
     function layout() {
       W = Math.max(320, el.querySelector('.grp-col').clientWidth - 4); // fill the space next to the live feed
       const cols = k <= 3 ? k : k <= 4 ? 2 : k <= 6 ? 3 : 4, rows = Math.ceil(k / cols);
-      const most = Math.ceil(figs.length / k), perRow = Math.min(most, 6), backRows = Math.ceil(most / perRow);
+      const most = Math.ceil(figs.length / k), perRow = Math.min(most, PER), backRows = Math.ceil(most / perRow);
       const zw = W / cols;
       const tall = Math.max(420, window.innerHeight - 300); // keep the whole field on screen
       ch = Math.max(52, Math.min(170, zw / (perRow * 0.62 + 0.4), tall / (rows * (backRows * 0.38 + 1.3) + 1.25)));
@@ -95,7 +117,7 @@ Modes.groups = {
         const d = document.createElement('div');
         d.className = 'grp-zone';
         Object.assign(d.style, { left: z.x + 6 + 'px', top: z.y + 4 + 'px', width: z.w - 12 + 'px', height: z.h - 8 + 'px' });
-        d.innerHTML = `<span>Group ${g + 1}</span>`;
+        d.innerHTML = `<span>${santa ? 'Secret Santa' : gift ? 'Gift exchange' : `${UNIT} ${g + 1}`}</span>`;
         field.prepend(d);
       });
       // Everyone squeezes onto the start line, shoulder to shoulder if there's room.
@@ -109,7 +131,7 @@ Modes.groups = {
     const toLine = () => figs.forEach(f => { f.x = f.lineX; f.y = f.lineY; place(f); src(f, 'idle'); });
     // Feet position for member j of a group of size n: up to 6 across, back rows higher and squeezed in.
     function spot(g, j, n) {
-      const z = zones[g], perRow = Math.min(n, 6), r = (j / perRow) | 0, inRow = Math.min(perRow, n - r * perRow);
+      const z = zones[g], perRow = Math.min(n, PER), r = (j / perRow) | 0, inRow = Math.min(perRow, n - r * perRow);
       const c = j % perRow, gap = Math.min(ch * 0.62, (z.w - ch * 0.5) / Math.max(1, inRow));
       const rowsN = Math.ceil(n / perRow);
       return { x: z.x + z.w / 2 + (c - (inRow - 1) / 2) * gap + (r % 2) * gap * 0.3, y: z.y + z.h - 10 - (rowsN - 1 - r) * ch * 0.38 };
@@ -118,8 +140,9 @@ Modes.groups = {
     async function run() {
       go.disabled = true; all.hidden = true;
       app.busy(true);
-      if (groups) { album.hidden = true; field.hidden = false; liveBox.classList.remove('recap'); groups = null; toLine(); await later(450); }
-      call.textContent = 'Find your group!';
+      if (groups) { album.hidden = true; field.hidden = false; liveBox.classList.toggle('recap', santa); groups = null; toLine(); await later(450); }
+      call.textContent = santa ? 'Everyone in! Names go in the hat.' : gift ? 'Bring your presents in!' : pairs ? 'Find your buddy!' : 'Find your group!';
+      if (gift) figs.forEach(f => { f.gift = f; paintGift(f.giftEl, f); });
       feed.innerHTML = '';
       groups = U.makeGroups(figs, k);
       groups.forEach((g, gi) => g.forEach((f, j) => {
@@ -155,7 +178,14 @@ Modes.groups = {
     }
 
     // ---------- mingle time: swaps, squabbles and last-second dashes until the clock runs out ----------
-    const LINES = {
+    const LINES = gift ? {
+      swap: [['Trade presents?', 'Deal!'], ['Mine for yours?', 'Fine, take it!'], ['What\u2019s in yours?', 'Only one way to find out!'], ['Yours looks fun.', 'All yours!']],
+      argue: [['I want THAT one!', 'No way, it\u2019s mine!'], ['Yours is bigger!', 'Hands off!'], ['Swap with me!', 'Not a chance!'], ['That\u2019s MY kind of box!', 'Finders keepers!'], ['Give it!', 'Never!']],
+      giveIn: ['Ugh, fine. Take it.', 'Okay, okay!', 'It\u2019s probably socks anyway.'],
+      huff: ['Hmph!', 'Keep your box.', 'Unbelievable.'],
+      idle: ['*shake shake*', 'It rattles!', 'Is it socks?', 'I love this one.', 'Ooh, heavy.', 'What could it be?'],
+      late: ['WAIT!', 'Last-second swap!', 'Gimme that!', 'Not without a trade!'],
+    } : {
       swap: [['Trade spots?', 'Deal!'], ['Can I go there?', 'Sure, go.'], ['Switch with me?', 'Fine by me.'], ['I want your group.', 'Take it!']],
       argue: [['I was here first!', 'No, I was!'], ['You go!', 'No, YOU go!'], ['Move over!', 'Make me!'], ['This is MY group!', 'Says who?'], ['You always pick me!', 'Do not!']],
       giveIn: ['Ugh, fine.', 'Okay, okay!', 'Whatever.'],
@@ -180,7 +210,7 @@ Modes.groups = {
       li.append(t, document.createTextNode(text));
       feed.prepend(li);
     }
-    const G = f => `Group ${f.gi + 1}`;
+    const G = f => `${UNIT} ${f.gi + 1}`;
     const face = (f, other) => f.body.classList.toggle('flip', other.x < f.x);
     function moveTo(f, to, dur) {
       return new Promise(done => {
@@ -205,6 +235,44 @@ Modes.groups = {
       Sound.whoosh();
       return Promise.all([moveTo(a, spot(a.gi, a.gj, groups[a.gi].length), dur), moveTo(b, spot(b.gi, b.gj, groups[b.gi].length), dur)]);
     }
+    // Gift mode: the two presents fly across instead of the people moving.
+    function flyGift(from, to, giver, dur) {
+      const fl = document.createElement('span');
+      fl.className = 'gift fly'; fl.innerHTML = '<i></i><b></b>';
+      paintGift(fl, giver);
+      field.append(fl);
+      const at = f => [f.x, f.y - ch * 0.11], [x0, y0] = at(from), [x1, y1] = at(to), lift = ch * 0.8;
+      const a = fl.animate([
+        { transform: `translate(${x0}px, ${y0}px) translate(-50%, -50%) rotate(0deg)` },
+        { transform: `translate(${(x0 + x1) / 2}px, ${(y0 + y1) / 2 - lift}px) translate(-50%, -50%) rotate(200deg)`, offset: 0.5 },
+        { transform: `translate(${x1}px, ${y1}px) translate(-50%, -50%) rotate(360deg)` },
+      ], { duration: dur, easing: 'ease-in-out' });
+      return a.finished.catch(() => {}).then(() => fl.remove());
+    }
+    async function swapGifts(a, b, dur) {
+      const ga = a.gift, gb = b.gift;
+      a.giftEl.classList.add('away'); b.giftEl.classList.add('away');
+      Sound.whoosh();
+      await Promise.all([flyGift(a, b, ga, dur), flyGift(b, a, gb, dur)]);
+      setGift(a, gb); setGift(b, ga);
+      a.giftEl.classList.remove('away'); b.giftEl.classList.remove('away');
+      Sound.tick();
+    }
+    const trade = (a, b, dur) => gift ? swapGifts(a, b, dur) : swapSpots(a, b, dur);
+    // Who can trade with whom: different groups, or in gift mode anyone, as long as nobody gets their own present back.
+    const canTrade = (a, b) => a !== b && (gift ? b.gift !== a && a.gift !== b : a.gi !== b.gi);
+    // Everyone hands their present to someone else at random, nobody keeps their own (a derangement).
+    async function passOut() {
+      let order;
+      do order = U.shuffle(figs); while (figs.length > 1 && order.some((g, i) => g === figs[i]));
+      call.textContent = santa ? 'Drawing names from the hat\u2026' : 'Pass the presents!';
+      figs.forEach(f => f.giftEl.classList.add('away'));
+      Sound.whoosh();
+      await Promise.all(figs.map((f, i) => flyGift(order[i], f, order[i], 900 + Math.random() * 500)));
+      figs.forEach((f, i) => { setGift(f, order[i]); f.giftEl.classList.remove('away'); });
+      Sound.ding();
+      await later(700);
+    }
     // Pick a pair from different groups, skipping whoever was just on air when there's anyone else.
     // People busy in a background bit are never pulled into a story mid-trip.
     let recent = [];
@@ -212,7 +280,7 @@ Modes.groups = {
     function pair() {
       const all = idleFigs(), fresh = all.filter(f => !recent.includes(f)), pool = fresh.length >= 2 ? fresh : all;
       if (!pool.length) return null;
-      const a = pick(pool), others = pool.filter(f => f.gi !== a.gi), any = all.filter(f => f.gi !== a.gi);
+      const a = pick(pool), others = pool.filter(f => canTrade(a, f)), any = all.filter(f => canTrade(a, f));
       const b = pick(others.length ? others : any);
       if (!b) return null;
       recent = recent.concat(a, b).slice(-4);
@@ -228,15 +296,16 @@ Modes.groups = {
     function portrait(f, right) {
       const d = document.createElement('div');
       d.className = 'cast-fig' + (right ? ' right' : '');
-      d.innerHTML = `<div class="cast-say" hidden></div><div class="cast-body${right ? ' flip' : ''}">${Object.keys(f.look).map(l => `<img alt="" data-l="${l}" style="filter:${f.look[l]}">`).join('')}</div><strong></strong><small></small>`;
+      d.innerHTML = `<div class="cast-say" hidden></div><div class="cast-pic"><div class="cast-body${right ? ' flip' : ''}">${Object.keys(f.look).map(l => `<img alt="" data-l="${l}" style="filter:${f.look[l]}">`).join('')}</div>${gift ? GIFT : ''}</div><strong></strong><small></small>`;
       d.querySelector('strong').textContent = f.name;
-      const card = { el: d, imgs: [...d.querySelectorAll('img')], say: d.querySelector('.cast-say'), grp: d.querySelector('small') };
+      const card = { el: d, imgs: [...d.querySelectorAll('img')], say: d.querySelector('.cast-say'), grp: d.querySelector('small'), gift: d.querySelector('.gift') };
       castCards.set(f, card);
+      if (gift) paintGift(card.gift, f.gift);
       cpose(f, 'idle'); cgroup(f);
       return d;
     }
     const cpose = (f, pose) => castCards.get(f).imgs.forEach(im => (im.src = f.robot ? `${P}${f.key}_${pose}.png` : `${P}${f.key}_${pose}_${im.dataset.l}.png`));
-    const cgroup = f => (castCards.get(f).grp.textContent = G(f));
+    const cgroup = f => (castCards.get(f).grp.textContent = gift ? `holding ${f.gift.name}'s gift` : G(f));
     function cquote(f, text, ms = 1100) {
       const c = castCards.get(f); c.say.textContent = text; c.say.hidden = false;
       c.el.classList.remove('hit'); void c.el.offsetWidth; c.el.classList.add('hit');
@@ -265,17 +334,19 @@ Modes.groups = {
     async function swapEvent() {
       const p = pair(); if (!p) return;
       const [a, b] = p, l = pick(LINES.swap);
-      onAir('trade', 'Trade offer', p, 'TRADE?');
-      line(pick([`${a.name} wants a spot in ${G(b)}. Will ${b.name} take the deal?`, `${a.name} is making ${b.name} an offer...`]));
-      news(`${a.name} asked ${b.name} to trade spots.`, 'ask');
+      onAir('trade', gift ? 'Gift swap' : 'Trade offer', p, 'TRADE?');
+      line(gift ? pick([`${a.name} has eyes on ${b.name}'s present from ${b.gift.name}. Will ${b.name} trade?`, `${a.name} is offering ${b.name} a swap...`])
+        : pick([`${a.name} wants a spot in ${G(b)}. Will ${b.name} take the deal?`, `${a.name} is making ${b.name} an offer...`]));
+      news(gift ? `${a.name} offered to trade presents with ${b.name}.` : `${a.name} asked ${b.name} to trade spots.`, 'ask');
       face(a, b); face(b, a); src(a, 'talk'); cpose(a, 'talk');
       say(a, l[0]); cquote(a, l[0]); await later(1300);
       src(b, 'interact'); cpose(b, 'interact'); say(b, l[1]); cquote(b, l[1]); await later(900);
       setBadge('DEAL!', 'yes'); Sound.ding();
-      await swapSpots(a, b, 1100);
+      await trade(a, b, 1100);
       [a, b].forEach(f => { cgroup(f); cpose(f, 'cheer0'); });
-      line(`Deal! ${a.name} heads to ${G(a)}, ${b.name} to ${G(b)}.`);
-      news(`${a.name} decided to swap with ${b.name}. ${a.name} is now in ${G(a)}, ${b.name} in ${G(b)}.`, 'swap');
+      line(gift ? `Deal! ${a.name} now has ${a.gift.name}'s present, ${b.name} has ${b.gift.name}'s.` : `Deal! ${a.name} heads to ${G(a)}, ${b.name} to ${G(b)}.`);
+      news(gift ? `${a.name} and ${b.name} traded presents. ${a.name} now has the gift from ${a.gift.name}, ${b.name} has the gift from ${b.gift.name}.`
+        : `${a.name} decided to swap with ${b.name}. ${a.name} is now in ${G(a)}, ${b.name} in ${G(b)}.`, 'swap');
       await later(900);
     }
     async function argueEvent() {
@@ -283,8 +354,9 @@ Modes.groups = {
       const [a, b] = p, l = pick(LINES.argue);
       onAir('fight', 'Showdown', p, 'VS');
       Sound.clang();
-      line(pick([`${a.name} and ${b.name} square off!`, `Uh oh. ${a.name} has a problem with ${b.name}.`, `${a.name} wants ${b.name}'s spot in ${G(b)}, and ${b.name} isn't having it.`]));
-      news(`${a.name} and ${b.name} are fighting over whether to swap.`, 'fight');
+      line(gift ? pick([`${a.name} wants ${b.name}'s present from ${b.gift.name}, and ${b.name} isn't letting go!`, `${a.name} and ${b.name} square off over a present!`])
+        : pick([`${a.name} and ${b.name} square off!`, `Uh oh. ${a.name} has a problem with ${b.name}.`, `${a.name} wants ${b.name}'s spot in ${G(b)}, and ${b.name} isn't having it.`]));
+      news(gift ? `${a.name} and ${b.name} are fighting over the present from ${b.gift.name}.` : `${a.name} and ${b.name} are fighting over whether to swap.`, 'fight');
       face(a, b); face(b, a);
       a.el.classList.add('argue'); b.el.classList.add('argue');
       await later(900);
@@ -302,20 +374,21 @@ Modes.groups = {
         src(loser, 'think'); cpose(loser, 'think'); cpose(winner, 'cheer0');
         const g = pick(LINES.giveIn); say(loser, g); cquote(loser, g);
         setBadge('SWAP!', 'yes');
-        line(`${loser.name} blinks first! They're swapping!`);
+        line(gift ? `${loser.name} lets go! The presents change hands!` : `${loser.name} blinks first! They're swapping!`);
         news(`${loser.name} gave in.`, 'fight');
         await later(900);
-        await swapSpots(a, b, 1100);
+        await trade(a, b, 1100);
         [a, b].forEach(cgroup);
-        line(`${a.name} ends up in ${G(a)}, ${b.name} in ${G(b)}.`);
-        news(`${a.name} and ${b.name} swapped after all. ${a.name} is now in ${G(a)}, ${b.name} in ${G(b)}.`, 'swap');
+        line(gift ? `${a.name} walks off with ${a.gift.name}'s present, ${b.name} with ${b.gift.name}'s.` : `${a.name} ends up in ${G(a)}, ${b.name} in ${G(b)}.`);
+        news(gift ? `${a.name} and ${b.name} traded after all. ${a.name} now has the gift from ${a.gift.name}, ${b.name} has the gift from ${b.gift.name}.`
+          : `${a.name} and ${b.name} swapped after all. ${a.name} is now in ${G(a)}, ${b.name} in ${G(b)}.`, 'swap');
         await later(700);
       } else {
         const h = pick(LINES.huff); say(a, h, 900); cquote(a, h, 900);
         src(a, 'behindBack'); src(b, 'behindBack'); cpose(a, 'behindBack'); cpose(b, 'behindBack');
         setBadge('NO DEAL', 'no'); Sound.buzz();
-        line(pick(['Stalemate! Both stay right where they are.', 'Nobody budges. Back to their corners.']));
-        news(`${a.name} and ${b.name} refused to budge. Nobody moved.`, 'fight');
+        line(gift ? pick(['Stalemate! Both hug their presents tight.', 'Nobody lets go. Back to their corners.']) : pick(['Stalemate! Both stay right where they are.', 'Nobody budges. Back to their corners.']));
+        news(gift ? `${a.name} and ${b.name} refused to trade. Both kept their presents.` : `${a.name} and ${b.name} refused to budge. Nobody moved.`, 'fight');
         a.body.classList.toggle('flip'); b.body.classList.toggle('flip'); // backs turned on each other
         await later(1400);
         [a, b].forEach(f => { f.body.classList.remove('flip'); src(f, 'idle'); });
@@ -328,12 +401,18 @@ Modes.groups = {
       onAir('spot', 'Spotlight', [f]);
       src(f, 'think'); cpose(f, 'think'); f.el.classList.add('hop');
       const l = pick(LINES.idle); say(f, l); cquote(f, l, 1300);
-      line(pick([`${f.name} is eyeing the other groups...`, `Spotlight on ${f.name}. Thinking about a move?`]));
+      line(gift ? pick([`${f.name} is shaking the present from ${f.gift.name}...`, `Spotlight on ${f.name}. Happy with ${f.gift.name}'s present?`])
+        : pick([`${f.name} is eyeing the other groups...`, `Spotlight on ${f.name}. Thinking about a move?`]));
       await later(1500);
       f.el.classList.remove('hop');
       src(f, stay ? 'show' : 'idle'); cpose(f, stay ? 'show' : 'idle');
-      line(stay ? `Nope. ${f.name} is happy in ${G(f)}.` : `${f.name} can't decide. Staying put for now.`);
-      news(stay ? `${f.name} is happy in ${G(f)}.` : `${f.name} is thinking about switching groups.`, 'idle');
+      if (gift) {
+        line(stay ? `${f.name} is keeping it. Hands off!` : `${f.name} might trade it away...`);
+        news(stay ? `${f.name} is keeping the present from ${f.gift.name}.` : `${f.name} is thinking about trading the present from ${f.gift.name}.`, 'idle');
+      } else {
+        line(stay ? `Nope. ${f.name} is happy in ${G(f)}.` : `${f.name} can't decide. Staying put for now.`);
+        news(stay ? `${f.name} is happy in ${G(f)}.` : `${f.name} is thinking about switching groups.`, 'idle');
+      }
       await later(1200);
       src(f, 'idle');
     }
@@ -440,7 +519,7 @@ Modes.groups = {
       tickClock();
       call.textContent = 'Mingle time! Swap if you dare.';
       feed.innerHTML = ''; castEl.hidden = true;
-      news(`The clock is running. Everyone has ${T} seconds to swap or stay put.`, 'idle');
+      news(gift ? `The presents are out. Everyone has ${T} seconds to trade or hold on tight.` : `The clock is running. Everyone has ${T} seconds to swap or stay put.`, 'idle');
       const quietBy = end - 2600; // leave room for the last-second dash
       crowd(end - 5500); // background chaos alongside the stories; stops early so the last bit ends before the whistle
       // One story at a time, picked to fit in the time that's left.
@@ -463,14 +542,15 @@ Modes.groups = {
         const [a, b] = p;
         onAir('late', 'Last second!', p, 'GO!');
         call.textContent = 'Hold on, someone\u2019s still moving!';
-        line(`WAIT! ${a.name} and ${b.name} are making a last-second run for it!`);
-        news(`Last second! ${a.name} and ${b.name} are making a run for it.`, 'late');
+        line(gift ? `WAIT! ${a.name} and ${b.name} are trading at the buzzer!` : `WAIT! ${a.name} and ${b.name} are making a last-second run for it!`);
+        news(gift ? `Last second! ${a.name} and ${b.name} are swapping presents.` : `Last second! ${a.name} and ${b.name} are making a run for it.`, 'late');
         cpose(a, 'show'); cpose(b, 'show');
         say(a, pick(LINES.late), 1200); say(b, pick(LINES.late), 1200);
-        await job(swapSpots(a, b, 850));
+        await job(trade(a, b, 850));
         [a, b].forEach(cgroup);
-        line(`They made it! ${a.name} is in ${G(a)}, ${b.name} in ${G(b)}.`);
-        news(`${a.name} made it to ${G(a)} and ${b.name} to ${G(b)} just in time.`, 'late');
+        line(gift ? `Just in time! ${a.name} gets ${a.gift.name}'s present, ${b.name} gets ${b.gift.name}'s.` : `They made it! ${a.name} is in ${G(a)}, ${b.name} in ${G(b)}.`);
+        news(gift ? `${a.name} ended up with the gift from ${a.gift.name} and ${b.name} with the gift from ${b.gift.name}, just in time.`
+          : `${a.name} made it to ${G(a)} and ${b.name} to ${G(b)} just in time.`, 'late');
       }
       const rest = end - performance.now();
       if (rest > 0) await later(rest);
@@ -480,9 +560,9 @@ Modes.groups = {
       clock.textContent = 'Time!'; clock.classList.add('done'); clock.classList.remove('hurry');
       castTitle.textContent = 'Final whistle'; castClock.textContent = '0:00';
       castRow.innerHTML = ''; castEl.className = 'grp-cast done';
-      line('That\u2019s time! The groups are locked in. Off to the photoshoot!');
+      line(gift ? 'That\u2019s time! Everyone keeps the present in their hands. Photo time!' : 'That\u2019s time! The groups are locked in. Off to the photoshoot!');
       call.textContent = 'Freeze! No more swapping.';
-      news('Time\u2019s up. The groups are locked in.', 'late');
+      news(gift ? 'Time\u2019s up. No more trading.' : 'Time\u2019s up. The groups are locked in.', 'late');
       Sound.clang();
       field.querySelectorAll('.brawl, .dust').forEach(d => d.remove());
       figs.forEach(f => { f.el.querySelector('.gp-say').hidden = true; f.el.classList.remove('saying', 'argue', 'hop', 'trip', 'amb'); f.el.style.visibility = ''; src(f, 'idle'); });
@@ -492,8 +572,9 @@ Modes.groups = {
 
     async function afterRun() {
       const T = app.mingleTime();
-      if (T > 0) await mingle(T);
-      if (alive) photoshoot();
+      if (gift) await passOut();
+      if (T > 0 && alive && !santa) await mingle(T);
+      if (alive) gift ? giftList() : photoshoot();
     }
 
     // ---------- the photoshoot ----------
@@ -519,6 +600,26 @@ Modes.groups = {
     }
     loadArt().catch(() => {});
 
+    // Gift exchange ends without a photoshoot: just who went home with whose present, under the field.
+    function giftList() {
+      const ol = document.createElement('ol');
+      ol.className = 'gift-list';
+      figs.forEach(f => {
+        const li = document.createElement('li');
+        li.style.setProperty('--h', f.gift.giftHue);
+        li.innerHTML = `<span class="gift-chip"></span><span><strong></strong> ${santa ? 'buys for' : 'got'} <em></em></span>`;
+        li.querySelector('strong').textContent = santa ? f.gift.name : f.name;
+        li.querySelector('em').textContent = santa ? f.name : `${f.gift.name}\u2019s present`;
+        ol.appendChild(li);
+      });
+      album.innerHTML = `<h3>${santa ? 'Secret Santas' : 'Who got what'}</h3>`;
+      album.appendChild(ol);
+      album.hidden = false;
+      call.textContent = santa ? 'Shh! Keep your Secret Santa a secret.' : 'Everyone has a present. Open them up!';
+      Sound.fanfare();
+      finish();
+    }
+
     async function photoshoot() {
       call.textContent = 'Off to the studio!';
       let art;
@@ -533,11 +634,11 @@ Modes.groups = {
         const card = document.createElement('figure');
         card.className = 'grp-card';
         card.innerHTML = `<div class="grp-shot"><canvas></canvas><div class="grp-flash"></div></div>
-          <button class="btn small">Download Group ${gi + 1}</button>`;
+          <button class="btn small">Download ${UNIT} ${gi + 1}</button>`;
         const canvas = card.querySelector('canvas');
         canvas.setAttribute('role', 'img');
-        canvas.setAttribute('aria-label', `Group ${gi + 1} photo: ${g.map(f => f.name).join(', ')}`);
-        card.querySelector('button').addEventListener('click', () => download(canvas, `group-${gi + 1}.png`));
+        canvas.setAttribute('aria-label', `${UNIT} ${gi + 1} photo: ${g.map(f => f.name).join(', ')}`);
+        card.querySelector('button').addEventListener('click', () => download(canvas, `${UNIT.toLowerCase()}-${gi + 1}.png`));
         album.appendChild(card);
         return { g, gi, canvas, flash: card.querySelector('.grp-flash'), tiers: tiersFor(g), set: sets.length ? sets[gi % sets.length] : null };
       });
@@ -558,7 +659,7 @@ Modes.groups = {
     function finish() {
       app.busy(false);
       go.disabled = false; go.textContent = 'Shuffle again';
-      all.hidden = !cards.length;
+      all.hidden = cards.length < 2;
     }
 
     // Who stands, who sits, who lounges on the floor. Decided once per group, poses change every shot.
@@ -579,7 +680,8 @@ Modes.groups = {
 
     const CW = 1000, PAD = 34, PW = CW - PAD * 2, PH = 600;
     function drawCard(c, art) {
-      const names = c.g.map(f => f.name), cols = names.length > 8 ? 3 : names.length > 3 ? 2 : 1;
+      const names = c.g.map(f => f.name);
+      const cols = names.length > 8 ? 3 : names.length > 3 ? 2 : 1;
       const rows = Math.ceil(names.length / cols), H = PAD + PH + 96 + rows * 42 + 30;
       const cv = c.canvas;
       cv.width = CW; cv.height = H;
@@ -594,7 +696,7 @@ Modes.groups = {
       // caption: group name, then the names in columns
       const top = PAD + PH;
       x.fillStyle = '#8a2530'; x.font = '46px Rye, Georgia, serif'; x.textBaseline = 'alphabetic';
-      x.fillText(`Group ${c.gi + 1}`, PAD, top + 66);
+      x.fillText(`${UNIT} ${c.gi + 1}`, PAD, top + 66);
       x.fillStyle = '#6d6250'; x.font = 'italic 24px "Alegreya Sans", sans-serif'; x.textAlign = 'right';
       x.fillText(`${names.length} ${names.length === 1 ? 'person' : 'people'}${c.set ? ' ' + c.set.place : ''}`, CW - PAD, top + 62);
       x.textAlign = 'left'; x.fillStyle = '#231a14'; x.font = '30px "Alegreya Sans", sans-serif';

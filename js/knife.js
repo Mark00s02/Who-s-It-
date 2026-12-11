@@ -25,7 +25,7 @@ Modes.knife = {
           </form>
         </div>
         <div class="controls">
-          <p class="hint">Aim inside the red ring and click to throw. Space throws at the same spot again.</p>
+          <p class="hint">Aim inside the red ring and click to throw. The ring opens and closes. A knife that lands outside it bounces off and you throw again. Space throws at the same spot again.</p>
         </div>
       </div>`;
     const cv = el.querySelector('canvas'), ctx = cv.getContext('2d');
@@ -35,7 +35,7 @@ Modes.knife = {
     girlImg.src = 'assets/girl.png'; hurtImg.src = 'assets/girl-hurt.png';
 
     let W = 0, H = 0, R = 0, cx = 0, cy = 0;
-    let rot = Math.random() * TAU, dir = 1, speed = 1.25, spinMul = 1, t = 0, last = performance.now(), raf = 0;
+    let rot = Math.random() * TAU, rotOut = Math.random() * TAU, zr = 0.74, dir = 1, speed = 1.25, spinMul = 1, t = 0, last = performance.now(), raf = 0;
     let phase = 'setup', total = 10, thrown = 0, flying = null, dim = 0, dimTo = 0, ow = 0;
     let aim = null; // last cursor spot on the board, in canvas px
     const knives = [], timers = [], later = (fn, ms) => timers.push(setTimeout(fn, ms));
@@ -72,20 +72,29 @@ Modes.knife = {
 
     function draw() {
       ctx.clearRect(0, 0, W, H);
-      ctx.save();
-      ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(R, R);
       const px = 1 / R;
+      ctx.save();
+      ctx.translate(cx, cy); ctx.rotate(rotOut); ctx.scale(R, R);
       ctx.beginPath(); ctx.arc(0, 0, 1, 0, TAU); ctx.fillStyle = '#4a2f18'; ctx.fill();
       const g = ctx.createRadialGradient(-0.25, -0.3, 0.1, 0, 0, 0.95);
-      g.addColorStop(0, '#c9965c'); g.addColorStop(1, '#8b5e32');
+      g.addColorStop(0, '#a87645'); g.addColorStop(1, '#6e4724');
       ctx.beginPath(); ctx.arc(0, 0, 0.94, 0, TAU); ctx.fillStyle = g; ctx.fill();
-      ctx.strokeStyle = 'rgba(70,40,15,.22)'; ctx.lineWidth = 1.5 * px;
+      ctx.strokeStyle = 'rgba(50,28,10,.3)'; ctx.lineWidth = 1.5 * px;
       for (let k = 1; k <= 12; k++) { ctx.beginPath(); ctx.arc(Math.sin(k) * 0.03, Math.cos(k * 1.7) * 0.02, k * 0.075, 0, TAU); ctx.stroke(); }
-      // target zone border (matches ZONE)
-      ctx.lineWidth = 0.03; ctx.strokeStyle = 'rgba(138,37,48,.7)';
-      ctx.beginPath(); ctx.arc(0, 0, 0.735, 0, TAU); ctx.stroke();
-      ctx.strokeStyle = 'rgba(216,164,43,.6)'; ctx.lineWidth = 0.012;
-      ctx.beginPath(); ctx.arc(0, 0, 0.775, 0, TAU); ctx.stroke();
+      ctx.restore();
+
+      // inner plate: carries the girl and the knives, spins against the ring, and opens and closes
+      ctx.save();
+      ctx.translate(cx, cy); ctx.rotate(rot); ctx.scale(R, R);
+      const gi = ctx.createRadialGradient(-0.2, -0.25, 0.05, 0, 0, zr);
+      gi.addColorStop(0, '#d6a66b'); gi.addColorStop(1, '#9a6a3a');
+      ctx.beginPath(); ctx.arc(0, 0, zr, 0, TAU); ctx.fillStyle = gi; ctx.fill();
+      ctx.strokeStyle = 'rgba(70,40,15,.22)'; ctx.lineWidth = 1.5 * px;
+      for (let k = 1; k * 0.075 < zr; k++) { ctx.beginPath(); ctx.arc(Math.sin(k) * 0.03, Math.cos(k * 1.7) * 0.02, k * 0.075, 0, TAU); ctx.stroke(); }
+      ctx.lineWidth = 0.03; ctx.strokeStyle = 'rgba(138,37,48,.8)';
+      ctx.beginPath(); ctx.arc(0, 0, zr, 0, TAU); ctx.stroke();
+      ctx.strokeStyle = 'rgba(216,164,43,.7)'; ctx.lineWidth = 0.012;
+      ctx.beginPath(); ctx.arc(0, 0, zr + 0.035, 0, TAU); ctx.stroke();
       const img = ow && hurtImg.complete ? hurtImg : girlImg;
       if (img.complete && img.naturalWidth) {
         ctx.save();
@@ -116,17 +125,22 @@ Modes.knife = {
         ctx.beginPath(); ctx.arc(cx, cy, R * 1.04, 0, TAU);
         ctx.fillStyle = `rgba(14,11,8,${dim})`; ctx.fill();
         for (let i = 0; i < 10; i++) {
-          const a = rot + (i / 10) * TAU;
+          const a = rotOut + (i / 10) * TAU;
           ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R * 0.97, cy + Math.sin(a) * R * 0.97, R * 0.018, 0, TAU);
           ctx.fillStyle = `rgba(232,198,116,${0.75 * dim})`; ctx.fill();
         }
-        ctx.beginPath(); ctx.arc(cx, cy, R * 0.735, 0, TAU);
+        for (let i = 0; i < 4; i++) {
+          const a = rot + (i / 4) * TAU;
+          ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R * (zr - 0.05), cy + Math.sin(a) * R * (zr - 0.05), R * 0.014, 0, TAU);
+          ctx.fillStyle = `rgba(224,120,110,${0.7 * dim})`; ctx.fill();
+        }
+        ctx.beginPath(); ctx.arc(cx, cy, R * zr, 0, TAU);
         ctx.setLineDash([3, 9]); ctx.lineWidth = 1.5; ctx.strokeStyle = `rgba(232,198,116,${0.35 * dim})`; ctx.stroke();
         ctx.restore();
       } else {
         ctx.fillStyle = '#e8c674';
         for (let i = 0; i < 10; i++) {
-          const a = rot + (i / 10) * TAU;
+          const a = rotOut + (i / 10) * TAU;
           ctx.beginPath(); ctx.arc(cx + Math.cos(a) * R * 0.97, cy + Math.sin(a) * R * 0.97, R * 0.018, 0, TAU); ctx.fill();
         }
       }
@@ -145,7 +159,7 @@ Modes.knife = {
       if (phase === 'dark' && !flying) drawKnife(cx, launchY(), aim ? angleTo(aim.x, aim.y) : 0);
       if ((phase === 'peek' || phase === 'dark') && aim) {
         ctx.save();
-        ctx.strokeStyle = 'rgba(245,240,228,.95)'; ctx.lineWidth = 2;
+        ctx.strokeStyle = onBoard(aim) ? 'rgba(245,240,228,.95)' : 'rgba(224,90,80,.9)'; ctx.lineWidth = 2; // red: outside the plate right now
         ctx.beginPath(); ctx.arc(aim.x, aim.y, 9, 0, TAU);
         ctx.moveTo(aim.x - 15, aim.y); ctx.lineTo(aim.x - 4, aim.y); ctx.moveTo(aim.x + 4, aim.y); ctx.lineTo(aim.x + 15, aim.y);
         ctx.moveTo(aim.x, aim.y - 15); ctx.lineTo(aim.x, aim.y - 4); ctx.moveTo(aim.x, aim.y + 4); ctx.lineTo(aim.x, aim.y + 15);
@@ -185,9 +199,9 @@ Modes.knife = {
 
     // Knife art points up at angle 0; this turns it to face (x, y) from the launch spot.
     const angleTo = (x, y) => Math.atan2(x - cx, launchY() - y);
-    // Only the painted inner circle counts: past it she never reaches, so the rim would be a free pass.
-    const ZONE = 0.72;
-    const onBoard = p => p && Math.hypot(p.x - cx, p.y - cy) <= R * ZONE;
+    // Only the inner plate counts, and it opens and closes, so parking knives at the edge isn't a free pass.
+    const onBoard = p => p && Math.hypot(p.x - cx, p.y - cy) <= R * zr;
+    const onDisc = p => p && Math.hypot(p.x - cx, p.y - cy) <= R;
 
     function throwKnife(at) {
       if (phase !== 'dark' || flying || !onBoard(at)) return;
@@ -202,6 +216,12 @@ Modes.knife = {
       // Where it struck, turned back into the board's own (spinning) frame.
       const ux = (f.tx - cx) / R, uy = (f.ty - cy) / R, c = Math.cos(-rot), s = Math.sin(-rot);
       const lx = ux * c - uy * s, ly = ux * s + uy * c;
+      if (Math.hypot(lx, ly) > zr) {
+        // the plate closed under it: bounce off the ring, same thrower goes again
+        Sound.clang();
+        turnEl.textContent = `Clang! It bounced off the ring. ${outcomes ? 'Throw' : thrower(thrown) + ' throws'} again.`;
+        return;
+      }
       knives.push({ x: lx, y: ly, a: f.ang - rot, hit: hitsGirl(lx, ly), by: outcomes ? null : thrower(thrown), flash: 0 });
       Sound.thunk(); // same sound hit or miss, so the dark gives nothing away
       thrown++;
@@ -245,6 +265,10 @@ Modes.knife = {
       if (phase === 'reveal') spinMul = Math.max(0, spinMul - dt * 0.8);
       // Wobble the speed so gaps never arrive on a steady beat.
       rot += dir * speed * spinMul * (1 + 0.45 * Math.sin(t * 1.7)) * dt;
+      rotOut -= dir * speed * 0.8 * spinMul * (1 + 0.3 * Math.sin(t * 1.1)) * dt;
+      // the plate breathes between 0.40 and 0.74 on an uneven beat; lights up = fully open so every knife shows
+      const want = phase === 'reveal' ? 0.74 : 0.57 + 0.17 * Math.sin(t * 1.5 + 0.6 * Math.sin(t * 0.7));
+      zr += (want - zr) * Math.min(1, dt * 8);
       dim += Math.sign(dimTo - dim) * Math.min(Math.abs(dimTo - dim), dt * (dimTo ? 2.5 : 0.8));
       if (flying) { flying.t += dt / flying.dur; if (flying.t >= 1) land(); }
       draw();
@@ -254,11 +278,11 @@ Modes.knife = {
     const spot = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
     cv.addEventListener('pointermove', e => {
       aim = spot(e);
-      if (!onBoard(aim)) aim = null;
+      if (!onDisc(aim)) aim = null;
       cv.style.cursor = aim ? 'none' : '';
     });
     cv.addEventListener('pointerleave', () => { aim = null; cv.style.cursor = ''; });
-    cv.addEventListener('pointerdown', e => { aim = spot(e); if (!onBoard(aim)) aim = null; throwKnife(aim); });
+    cv.addEventListener('pointerdown', e => { aim = spot(e); if (!onDisc(aim)) aim = null; throwKnife(aim); });
     const onKey = e => { if (e.code === 'Space' && app.keyOK(e)) { e.preventDefault(); throwKnife(aim); } };
     setup.addEventListener('submit', start);
     window.addEventListener('keydown', onKey);

@@ -24,7 +24,7 @@ Modes.claw = {
         <p class="race-call" aria-live="polite"></p>
         <div class="controls">
           <button class="btn big">Drop the claw</button>
-          <p class="hint">Steer with your mouse or the arrow keys, then drop. You can't see what's inside, and the grip can slip.</p>
+          <p class="hint">Steer with your mouse or the arrow keys. Click inside the glass or press the button to drop. You can't see what's inside, and the grip can slip.</p>
         </div>
       </div>`;
     const glass = el.querySelector('.claw-glass'), rig = el.querySelector('.claw-rig'), cable = el.querySelector('.claw-cable');
@@ -151,6 +151,13 @@ Modes.claw = {
     glass.addEventListener('pointermove', e => { goalX = clampX(e.clientX - glass.getBoundingClientRect().left); });
     glass.addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse') goalX = clampX(e.clientX - glass.getBoundingClientRect().left); });
     btn.addEventListener('click', drop);
+    // clicking inside the glass sends the claw to that spot, then drops it
+    glass.addEventListener('click', async e => {
+      if (busy || won) return;
+      goalX = clampX(e.clientX - glass.getBoundingClientRect().left);
+      while (alive && !busy && Math.abs(goalX - clawX) > 0.5) await sleep(16);
+      if (alive) drop();
+    });
     const onKey = e => {
       if (!app.keyOK(e)) return;
       if (e.code === 'ArrowLeft') { e.preventDefault(); goalX = clampX(goalX - 30); }
