@@ -47,7 +47,7 @@ for (let k = 0; k < 500; k++) { const w = 'CARNIVAL', s = U.scrambleWord(w); ass
 // Gender guess: known names, endings, overrides, and unsure.
 const G = n => U.guessGender(n).g;
 assert.strictEqual(G('Ana'), 'f'); assert.strictEqual(G('Ben'), 'm'); assert.strictEqual(G('Luca'), 'f'); // ending rule
-assert.strictEqual(G('Rodrigo'), 'm'); assert.strictEqual(G('Kristine'), 'f'); assert.strictEqual(G('Xyz'), '');
+assert.strictEqual(G('Rodrigo'), 'm'); assert.strictEqual(G('Charlotte'), 'f'); assert.strictEqual(G('Kristine'), 'f'); assert.strictEqual(G('Xyz'), '');
 assert.strictEqual(G('Sam'), 'm'); assert.deepStrictEqual(U.guessGender('Sam (girl)'), { name: 'Sam', g: 'f' });
 assert.deepStrictEqual(U.guessGender('Kai (boy)'), { name: 'Kai', g: 'm' }); assert.strictEqual(G('Error Tracker'), '');
 // Groups: everyone placed once, sizes differ by at most one.

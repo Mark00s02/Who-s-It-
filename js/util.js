@@ -96,7 +96,7 @@
       if (FEMALE.has(first)) return { name, g: 'f' };
       if (first.length < 3) return { name, g: '' };
       // Spanish and Filipino endings cover most names left over; everything else stays unsure.
-      if (/(a|ah|ette|elle|ine|lyn|lynn|leen|ie|ey|ia|ita|een|anne|ina)$/.test(first)) return { name, g: 'f' };
+      if (/(a|ah|ette|otte|elle|ine|lyn|lynn|leen|ie|ey|ia|ita|een|anne|ina)$/.test(first)) return { name, g: 'f' };
       if (/(o|on|el|ito|ard|ert|uel|us|ck|nn|rt|ld)$/.test(first)) return { name, g: 'm' };
       return { name, g: '' };
     },

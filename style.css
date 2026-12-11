@@ -31,7 +31,7 @@ body {
 
 /* ---------- sign ---------- */
 .marquee {
-  max-width: 1180px; margin: 28px auto 0; padding: 0 20px;
+  margin: 28px auto 0; padding: 0 clamp(16px, 2.5vw, 40px);
   display: flex; align-items: center; gap: 28px; flex-wrap: wrap;
 }
 .sign {
@@ -91,7 +91,7 @@ body.flash .bulb { animation: lit .18s 6; }
 
 /* ---------- layout ---------- */
 .table {
-  max-width: 1180px; margin: 34px auto 48px; padding: 0 20px;
+  margin: 34px auto 48px; padding: 0 clamp(16px, 2.5vw, 40px);
   display: grid; grid-template-columns: 290px minmax(0, 1fr); gap: 32px; align-items: start;
 }
 @media (max-width: 860px) { .table { grid-template-columns: 1fr; } }
@@ -724,7 +724,7 @@ body.flash .bulb { animation: lit .18s 6; }
   background: #fff; border-top: 3px solid var(--oxblood); border-radius: 2px; box-shadow: 0 1px 2px rgba(0, 0, 0, .4);
 }
 /* The photo album: one card per group, photo on top and the names printed underneath (all drawn on the canvas). */
-.grp-album { display: grid; gap: 34px; justify-items: center; margin: 22px auto 0; max-width: 760px; }
+.grp-album { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 560px), 1fr)); gap: 34px; align-items: start; margin: 22px auto 0; }
 .grp-card { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 12px; width: 100%; }
 .grp-card:nth-child(odd) .grp-shot { transform: rotate(-.7deg); }
 .grp-card:nth-child(even) .grp-shot { transform: rotate(.6deg); }
@@ -765,7 +765,7 @@ body.flash .bulb { animation: lit .18s 6; }
 @media (prefers-reduced-motion: reduce) { .grp-clock.hurry, .gp.argue .gp-body, .gp.hop .gp-body { animation: none; } }
 
 /* Live feed during mingle time */
-.grp-feed { width: min(100%, 900px); margin: 14px auto 0; padding: 10px 16px 12px; color: var(--ink); background: var(--stock); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 4px 0 var(--ink); }
+.grp-feed { width: 100%; margin: 14px auto 0; padding: 10px 16px 12px; color: var(--ink); background: var(--stock); border: 2px solid var(--ink); border-radius: 6px; box-shadow: 0 4px 0 var(--ink); }
 .grp-feed h3 { margin: 0 0 6px; font: 400 18px/1.2 var(--display); color: var(--oxblood); }
 .grp-feed ol { list-style: none; margin: 0; padding: 0; max-height: 168px; overflow-y: auto; font-size: 16px; line-height: 1.35; }
 .grp-feed li { display: flex; gap: 10px; padding: 4px 0 3px 10px; border-left: 4px solid #8f8571; animation: feedin .3s ease-out; }
@@ -820,7 +820,7 @@ body.flash .bulb { animation: lit .18s 6; }
 /* The field dims everyone who isn't in the current story. */
 .gp { transition: opacity .3s, filter .3s; }
 .grp-field.focus .gp:not(.star) { opacity: .5; filter: grayscale(.5); }
-.grp-field.focus .gp.amb { opacity: .85; filter: grayscale(.15); } /* background bits stay watchable */
+.grp-field.focus .brawl, .grp-field.focus .dust { opacity: .5; } /* background fights fade with everyone else not on air */
 @media (prefers-reduced-motion: reduce) { .cast-fig, .cast-fig.hit .cast-body, .cast-badge, .cast-live { animation: none !important; } }
 
 /* Background bits: tripping, dust and the cartoon fight cloud */
@@ -847,3 +847,23 @@ body.flash .bulb { animation: lit .18s 6; }
 .brawl.poof i { animation: poof .32s ease-out forwards; }
 @keyframes poof { to { transform: scale(1.5); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .brawl i, .brawl b, .dust i, .gp.trip .gp-body { animation-duration: .01s !important; } }
+
+/* Groups on a wide screen: field on the left, live broadcast in a column on the right. */
+.grp-live { display: grid; gap: 18px; align-items: start; }
+.grp-col { min-width: 0; }
+.grp-feed ol:empty::before { content: 'The play-by-play shows up here once the mingle clock starts.'; display: block; padding: 4px 0; font-style: italic; color: #6d6250; }
+@media (min-width: 1300px) {
+  .grp-live { grid-template-columns: minmax(0, 1fr) clamp(380px, 26vw, 460px); }
+  .grp-live.recap { grid-template-columns: 1fr; }
+  .grp-live .grp-feed { position: sticky; top: 12px; margin-top: 10px; }
+  .grp-live:not(.recap) .grp-feed > ol { max-height: calc(100vh - 520px); min-height: 120px; }
+  /* Narrow column: smaller VS card so both fighters and their names fit. */
+  .grp-live .cast-row { gap: 6px; padding: 34px 8px 0; min-height: 170px; }
+  .grp-live .cast-fig { flex: 1 1 0; min-width: 0; }
+  .grp-live .cast-body { width: 96px; height: 128px; }
+  .grp-live .cast-fig strong { max-width: 100%; font-size: 17px; padding: 2px 8px 0; }
+  .grp-live .cast-badge { flex: none; margin-bottom: 34px; padding: 4px 4px 0; font-size: 40px; }
+  .grp-live .grp-cast.trade .cast-badge, .grp-live .grp-cast.late .cast-badge { font-size: 26px; }
+  .grp-live .cast-say { max-width: 150px; font-size: 14px; }
+  .grp-live .cast-line { font-size: 17px; }
+}

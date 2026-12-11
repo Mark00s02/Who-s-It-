@@ -27,8 +27,9 @@ Modes.groups = {
 
     el.innerHTML = `
       <div class="grp">
-        <div class="grp-field"><div class="grp-clock" hidden></div></div>
-        <section class="grp-feed" hidden>
+        <div class="grp-live">
+        <div class="grp-col"><div class="grp-field"><div class="grp-clock" hidden></div></div></div>
+        <section class="grp-feed">
           <div class="grp-cast" hidden aria-live="polite">
             <div class="cast-top"><span class="cast-live">LIVE</span><span class="cast-title"></span><span class="cast-clock"></span></div>
             <div class="cast-row"></div>
@@ -36,6 +37,7 @@ Modes.groups = {
           </div>
           <h3>Live feed</h3><ol></ol>
         </section>
+        </div>
         <p class="race-call" aria-live="polite"></p>
         <div class="controls">
           <button class="btn big" data-act="go">Make groups</button>
@@ -45,7 +47,7 @@ Modes.groups = {
         <div class="grp-album" hidden></div>
       </div>`;
     const field = el.querySelector('.grp-field'), album = el.querySelector('.grp-album'), clock = el.querySelector('.grp-clock');
-    const feedBox = el.querySelector('.grp-feed'), feed = feedBox.querySelector('ol');
+    const liveBox = el.querySelector('.grp-live'), feedBox = el.querySelector('.grp-feed'), feed = feedBox.querySelector('ol');
     const call = el.querySelector('.race-call'), go = el.querySelector('[data-act=go]'), all = el.querySelector('[data-act=all]');
     const timers = [], later = ms => new Promise(r => timers.push(setTimeout(r, ms)));
     let raf = 0, stepT = 0, groups = null, ch = 90, W = 0, zones = [], cards = [], alive = true;
@@ -75,11 +77,12 @@ Modes.groups = {
 
     // Group zones on top, starting line along the bottom.
     function layout() {
-      W = Math.max(320, Math.min(el.clientWidth - 44, 900));
+      W = Math.max(320, el.querySelector('.grp-col').clientWidth - 4); // fill the space next to the live feed
       const cols = k <= 3 ? k : k <= 4 ? 2 : k <= 6 ? 3 : 4, rows = Math.ceil(k / cols);
       const most = Math.ceil(figs.length / k), perRow = Math.min(most, 6), backRows = Math.ceil(most / perRow);
       const zw = W / cols;
-      ch = Math.max(52, Math.min(130, zw / (perRow * 0.62 + 0.4), 560 / (rows * (backRows * 0.38 + 1.3) + 1.25)));
+      const tall = Math.max(420, window.innerHeight - 300); // keep the whole field on screen
+      ch = Math.max(52, Math.min(170, zw / (perRow * 0.62 + 0.4), tall / (rows * (backRows * 0.38 + 1.3) + 1.25)));
       const zh = ch * (backRows * 0.38 + 1.3), lineY = rows * zh + ch * 1.25;
       field.style.width = W + 'px'; field.style.height = lineY + 14 + 'px';
       field.style.setProperty('--ch', ch + 'px');
@@ -115,9 +118,9 @@ Modes.groups = {
     async function run() {
       go.disabled = true; all.hidden = true;
       app.busy(true);
-      if (groups) { album.hidden = true; field.hidden = false; groups = null; toLine(); await later(450); }
+      if (groups) { album.hidden = true; field.hidden = false; liveBox.classList.remove('recap'); groups = null; toLine(); await later(450); }
       call.textContent = 'Find your group!';
-      feedBox.hidden = true;
+      feed.innerHTML = '';
       groups = U.makeGroups(figs, k);
       groups.forEach((g, gi) => g.forEach((f, j) => {
         f.gi = gi; f.gj = j;
@@ -352,13 +355,13 @@ Modes.groups = {
       field.append(d);
       timers.push(setTimeout(() => d.remove(), 900));
     }
+    // Background bits are silent: only the people on air get speech bubbles.
     async function dither(f) {
       const h = home(f);
       await moveTo(f, { x: clampX(h.x + (Math.random() - 0.5) * ch * 2.4), y: openY() }, 900 + Math.random() * 400);
-      src(f, 'think'); say(f, pick(['Hmm...', 'Wait, which one?', 'Ugh, I can\u2019t decide.', 'Maybe that one?']), 1100);
+      src(f, 'think');
       await later(1100);
       if (Math.random() < 0.6) { f.body.classList.toggle('flip'); src(f, 'interact'); await later(600); f.body.classList.remove('flip'); }
-      say(f, pick(['Nah.', 'Never mind!', 'Back I go.', 'Too risky.']), 800);
       await later(300);
       await moveTo(f, home(f), 900);
     }
@@ -368,16 +371,13 @@ Modes.groups = {
       f.body.classList.toggle('flip', dir < 0);
       f.el.classList.add('trip'); f.el.classList.toggle('left', dir < 0);
       Sound.thunk(); dust(f.x + dir * ch * 0.4, f.y);
-      say(f, pick(['Oof!', 'Whoa-!', 'Ack!']), 900);
       await later(1200);
       f.el.classList.remove('trip', 'left');
-      say(f, pick(['I\u2019m okay!', 'Nobody saw that.', 'Ow...', 'Who put that there?']), 1000);
       await later(600);
       await moveTo(f, home(f), 1000);
     }
     async function scuffle(a, b) {
       const mx = clampX((home(a).x + home(b).x) / 2, ch * 1.5), my = openY();
-      say(a, pick(['Hey, you!', 'Come here!', 'Say that again!']), 900); src(a, 'talk');
       await later(500);
       await Promise.all([moveTo(a, { x: mx - ch * 0.3, y: my }, 1000), moveTo(b, { x: mx + ch * 0.3, y: my }, 1000)]);
       // Cartoon fight cloud: both vanish into the smoke, words and stars fly out.
@@ -403,7 +403,6 @@ Modes.groups = {
       cloud.remove();
       a.el.style.visibility = b.el.style.visibility = '';
       src(a, 'think'); src(b, 'behindBack');
-      say(a, pick(['Ow...', 'You started it!', '@#%&!']), 1000); say(b, pick(['Hmph!', 'And stay out!', 'My hair...']), 1000);
       news(`Meanwhile, ${a.name} and ${b.name} got into a scuffle in the background.`, 'idle');
       await later(900);
       await Promise.all([moveTo(a, home(a), 1000), moveTo(b, home(b), 1000)]);
@@ -440,7 +439,7 @@ Modes.groups = {
       };
       tickClock();
       call.textContent = 'Mingle time! Swap if you dare.';
-      feed.innerHTML = ''; feedBox.hidden = false; castEl.hidden = true;
+      feed.innerHTML = ''; castEl.hidden = true;
       news(`The clock is running. Everyone has ${T} seconds to swap or stay put.`, 'idle');
       const quietBy = end - 2600; // leave room for the last-second dash
       crowd(end - 5500); // background chaos alongside the stories; stops early so the last bit ends before the whistle
@@ -528,7 +527,7 @@ Modes.groups = {
       if (!art) { call.textContent = 'The photo studio files are missing (js/people-data.js).'; return finish(); }
       const sets = U.shuffle(art.backdrops); // a different real location for each group (repeats only past 13 groups)
       await later(500);
-      field.hidden = true;
+      field.hidden = true; liveBox.classList.add('recap'); // the feed stays as a recap above the photos
       album.innerHTML = '';
       cards = groups.map((g, gi) => {
         const card = document.createElement('figure');
