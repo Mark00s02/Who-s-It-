@@ -51,7 +51,7 @@ const App = (() => {
         : `${plural(n, 'name')}. One per line.`;
     } else {
       const g = good().length * copies(list().goodN), b = bad().length * copies(list().badN);
-      $('#count').textContent = `Wheel and cards show ${g} good and ${b} bad. In roulette and the knife board, a bang or a hit is bad and anything else is good.`;
+      $('#count').textContent = `Wheel and cards show ${g} good and ${b} bad. In roulette, the knife board and hidden bomb, a bang, a hit or a bomb is bad and anything else is good.`;
     }
   }
   function renderList() {

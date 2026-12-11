@@ -1,12 +1,14 @@
-// Shell game. Three cups sit on three entries. Watch them, then follow the one you want through the shuffle.
+// Shell game. Cups sit on entries (three for names, half the outcomes for outcomes). Watch them, then follow the one you want through the shuffle.
 Modes.shells = {
   label: 'Shell game', min: 2,
   mount(el, app) {
-    const items = app.items(), N = 3, under = U.shuffle(items).slice(0, N);
+    // shortcut: capped at 8 cups so they still fit side by side
+    const items = app.items(), outcomes = app.pool() === 'outcomes';
+    const N = outcomes ? Math.min(8, Math.max(2, Math.floor((app.good().length + app.bad().length) / 2))) : 3, under = U.shuffle(items).slice(0, N);
     while (under.length < N) under.push(items[(Math.random() * items.length) | 0]);
     el.innerHTML = `
       <div class="sg">
-        <div class="sg-table">${under.map((_, i) => `<button class="sg-cup up" style="--slot:${i}" disabled aria-label="Cup ${i + 1}"><span class="sg-tag"></span><span class="sg-shell"></span></button>`).join('')}</div>
+        <div class="sg-table" style="--n:${N}">${under.map((_, i) => `<button class="sg-cup up" style="--slot:${i}" disabled aria-label="Cup ${i + 1}"><span class="sg-tag"></span><span class="sg-shell"></span></button>`).join('')}</div>
         <p class="race-call" aria-live="polite"></p>
         <div class="controls"><button class="btn">Shuffle</button><p class="hint">Remember what's under each cup.</p></div>
       </div>`;
@@ -21,7 +23,7 @@ Modes.shells = {
       Sound.thunk();
       hint.textContent = 'Keep your eye on the cup.';
       let t = 700;
-      for (let k = 0; k < 14; k++) {
+      for (let k = 0; k < 10 + N * 2; k++) {
         const d = Math.max(190, 480 - k * 24);
         later(() => {
           const a = (Math.random() * N) | 0, b = (a + 1 + ((Math.random() * (N - 1)) | 0)) % N;
