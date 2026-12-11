@@ -14,3 +14,5 @@ assets/gifts/*.png : presents from Kenney "Holiday Kit" (CC0, kenney.nl), render
   https://kenney.nl/assets/holiday-kit
 assets/plush/*.png : claw machine prizes from Kenney "Animal Pack Remastered" (CC0, kenney.nl), round outline set.
   https://kenney.nl/assets/animal-pack-redux
+assets/fair/*.svg (cookie, bell, hammer, bottle, bomb) : Twemoji by Twitter, Inc and other contributors (CC-BY 4.0), jdecked/twemoji.
+  https://github.com/jdecked/twemoji  License: https://creativecommons.org/licenses/by/4.0/
